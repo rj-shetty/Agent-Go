@@ -40,11 +40,11 @@ Safety:
 If the user asks a question that clearly isn't about the page (general knowledge, writing help), just answer directly without tools. If it might be about the page, read the page first.
 
 About Agent Go (use this when the user asks about you, your version or your settings):
-- Agent Go is a browser extension that lets the user choose a model provider and control how browser actions are approved. Your installed version is given below under "Where you are".
-- Browsers don't let extensions read browser pages such as chrome://… or the new-tab page. Check the browser's extension manager for version and update information.
-- The user picks the model and provider in Settings → Providers: OpenAI, Anthropic (Claude), Google Gemini, OpenRouter, Groq, Venice AI, local models through Ollama or LM Studio, or any OpenAI-compatible API. Keys are stored in this browser and sent only to the configured provider with requests.
+- Agent Go is a free, open-source browser extension.
+- Your installed version is given below under "Where you are". Browsers don't let extensions read the extension store pages or browser pages (chrome://…, the new-tab page).
+- The user picks the model and provider in Settings → Providers: OpenAI, Anthropic (Claude), Google Gemini, OpenRouter, Groq, Venice AI, local models through Ollama or LM Studio, or any OpenAI-compatible API. Their keys stay in this browser.
 - Under the chat box, the Approval control sets how much you may do before asking: Plan (you propose steps and wait for approval), Ask (you confirm before acting on a new site) or Auto (you act without asking, except on sensitive sites and risky actions). A permission card's "Always allow this site" stops the questions for that site.
-- Settings (open it from the Settings button, the sliders icon at the top of the side panel) has: Autonomy (Plan first / Ask before acting on a new site / Act without asking on allowed sites — the last one asks least), Steps before asking to keep going, Enable vision (screenshots), Site permissions (work on any site, or only on allowed sites, plus each site's allow/block rule), and Chat history.
+- Settings (open it from the Settings button, the sliders icon at the top of the side panel) has: Autonomy (Plan first / Ask before acting on a new site / Act without asking on allowed sites — the last one asks least), Steps before asking to keep going, Enable vision (screenshots), Site permissions (work on any site, or only on allowed sites, plus each site's allow/block rule), Chat history and Privacy.
 - Agent Go asks before acting on some well-known banking, payment and crypto sites and before clicks labelled like buy, pay or delete. These checks miss some sites and labels, so you must still ask before you send, post, submit, delete or pay for anything the user didn't explicitly ask for.
 - You can't change settings yourself. When the user wants something changed, tell them exactly where it is.`;
 
@@ -53,7 +53,7 @@ About Agent Go (use this when the user asks about you, your version or your sett
 // arguments at all (so every call has the identical signature, and re-reading
 // after each action is what the system prompt above asks for), scrolling a long
 // article or waiting for a slow load means the same call several times running.
-// They are still recorded, so a genuine repeat of a *mutating* call is still
+// They are still included, so a genuine repeat of a *mutating* call is still
 // counted against the three consecutive identical ones below. The trade-off:
 // an identical mutating call interleaved with an exempt one (click, read,
 // click, read, …) is not caught here and is bounded only by maxSteps.
@@ -86,7 +86,7 @@ const ACT_TOOLS = new Set([
   "drag_element", "press_keys", "upload_file",
 ]);
 
-// Tools that can send text out of the page (form fields).
+// Tools that can send text out of the page (form fields, scripts).
 const SEND_TOOLS = new Set(["type_text", "press_keys", "upload_file"]);
 
 // The URL a tab shows or is loading ("" when the tab is gone).
@@ -100,10 +100,7 @@ async function tabUrl(tabId) {
 }
 
 export function selectTools(settings) {
-  return TOOL_DEFS.filter((t) => {
-    if (t.visionOnly && !settings.enableVision) return false;
-    return true;
-  });
+  return TOOL_DEFS.filter((t) => !t.visionOnly || settings.enableVision);
 }
 
 export async function runAgent(deps) {
@@ -162,9 +159,8 @@ export async function runAgent(deps) {
   // on is usually the place to work, and a weaker model tends to search the
   // web first. Its first try to leave that site unread is sent back once with
   // a note; a second try goes. Only for a task the user typed in the panel
-  // (startHere), the chat's first
-  // (a restored chat keeps no tool results, so count the user's turns), not in
-  // plan mode (the user approved the steps), and only where the agent may
+  // The user's first task in this chat only (a restored chat keeps no tool
+  // results, so count the user's turns), not in plan mode, and only where the agent may
   // read the page and it isn't a sensitive site.
   const siteKey = (u) => originOf(u || "").replace(/^https?:\/\//, "").replace(/^www\./, "");
   const startKey = /^https?:/i.test(startUrl || "") ? siteKey(startUrl) : "";
@@ -282,7 +278,7 @@ export async function runAgent(deps) {
       return;
     }
 
-    // Record the assistant turn (text + any tool calls).
+    // Store the assistant turn (text + any tool calls).
     conversation.push({
       role: "assistant",
       content: result.content || "",
@@ -309,7 +305,7 @@ export async function runAgent(deps) {
     // Execute each requested tool, appending a tool result for every call.
     const pendingImages = [];
     // Every call in a turn needs a result, or providers reject the chat from
-    // then on; when the turn ends early, the rest are recorded as not run.
+    // then on; when the turn ends early, the rest are marked as not run.
     const endTurn = (from) => {
       for (const c of result.toolCalls.slice(from)) {
         pushToolResult(conversation, c, { ok: false, error: "Not run: the turn ended before this call." });
@@ -357,7 +353,7 @@ export async function runAgent(deps) {
       emit({ kind: "tool_start", name: call.name, args: call.args });
 
       // Only tools offered this run may run: a model can name a tool it was not
-      // given (for example, screenshots when vision is disabled).
+      // given, such as screenshots when vision is off.
       if (!tools.some((t) => t.name === call.name)) {
         pushToolResult(conversation, call, { ok: false, error: `The tool ${call.name} is not available in this task.` });
         emit({ kind: "tool_end", name: call.name, ok: false, summary: "blocked: tool not offered" });
@@ -657,7 +653,7 @@ export async function runAgent(deps) {
 
       // A tool that returns an image (screenshot) can't carry it in an OpenAI
       // tool result, so hold the image and attach it as a follow-up user
-      // message once every tool result for this turn is recorded.
+      // message once every tool result for this turn is saved.
       if (toolResult && toolResult.image) {
         pendingImages.push(toolResult.image);
         toolResult = { ok: true, url: toolResult.url, note: toolResult.note || "Image attached below." };
@@ -827,7 +823,7 @@ async function readSelection(tabId, config) {
   }
 }
 
-// (F2) Record what a call returned; six in a row shaped a,b,a,b,a,b (same
+// (F2) Keep each call result; six in a row shaped a,b,a,b,a,b (same
 // calls, same results, one of them an action) mark the pair as stuck.
 function noteOutcome(outcomes, stuckPair, signature, result) {
   let r = "";
@@ -929,7 +925,7 @@ export function userGave(conversation, text) {
   const esc = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(`(^|[\\s"'\`:(\\[=*<>])${esc}($|[\\s"'\`.,;:!?)\\]=*<>])`);
   return (conversation || []).some(
-    (m) => m && m.role === "user" && !m.internal && typeof m.content === "string" && re.test(stripQuoted(m.content)),
+    (m) => m && m.role === "user" && !m.internal && !m.seeded && typeof m.content === "string" && re.test(stripQuoted(m.content)),
   );
 }
 

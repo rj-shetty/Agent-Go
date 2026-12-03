@@ -47,8 +47,6 @@ const els = {
   histBody: document.querySelector("#hist-menu .hist-body"),
   histStatus: document.querySelector("#hist-menu .hist-status"),
   autonomy: document.getElementById("autonomy"),
-  autonomyTrigger: document.getElementById("autonomy-trigger"),
-  autonomyPopover: document.getElementById("autonomy-popover"),
   siteMenu: document.getElementById("site-menu"),
   jumpLatest: document.getElementById("jump-latest"),
   modelLine: document.getElementById("model-line"),
@@ -59,6 +57,8 @@ let configured = false;
 // Settings → "Keep chat history on this device". Off: ↑ recall still works for
 // this panel's lifetime, but prompts aren't written to storage.
 let keepHistory = true;
+let settingsSyncVersion = 0;
+let settingsTabId = null;
 
 let running = false;
 // Whether the next send should start a fresh conversation. Starts FALSE so that
@@ -97,20 +97,22 @@ function applyCopy(btn, state) {
 init();
 
 async function init() {
+  wireSettingsButton();
   const state = await send({ type: MSG.GET_STATE });
   if (state) applyState(state);
   refreshConfigured();
   refreshContextHint();
-
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.type === MSG.AGENT_EVENT) handleEvent(msg);
-    else if (msg.type === MSG.PERMISSION_REQUEST) showPermission(msg);
+    else if (msg.type === MSG.PERMISSION_CANCEL) {
+      const card = els.messages.querySelector(`.perm-card[data-id="${Number(msg.id)}"] .perm-buttons`);
+      if (card) card.outerHTML = `<p class="muted-note">No answer in time, so it didn't run.</p>`;
+    } else if (msg.type === MSG.PERMISSION_REQUEST) showPermission(msg);
     else if (msg.type === MSG.PLAN_REQUEST) showPlan(msg);
     else if (msg.type === MSG.CONTINUE_REQUEST) showContinue(msg);
   });
 
   wireHistoryMenu();
-  els.autonomyTrigger.addEventListener("click", toggleAutonomyPopover);
   els.autonomy.querySelectorAll(".seg").forEach((btn) =>
     btn.addEventListener("click", () => setAutonomy(btn.dataset.mode)),
   );
@@ -150,7 +152,7 @@ async function init() {
     if (!pre) return;
     const msg = btn.closest(".msg.assistant");
     // A mid-stream re-render replaces the button, so the feedback has to live on
-    // the message's record, not on the element.
+    // the message state, not on the element.
     const rec = current && current.el === msg ? current : null;
     const index = [...msg.querySelectorAll(".md-copy")].indexOf(btn);
     // aria-disabled, not the disabled attribute: a disabled button cannot keep
@@ -164,7 +166,7 @@ async function init() {
         if (live && live !== btn) applyCopy(live, state);
       }
       setTimeout(() => {
-        // Drop the record first, so the next render does not put the feedback back,
+        // Clear the transient state first, so the next render does not put feedback back,
         // and reset the button that is live now: the one we clicked is detached by a
         // re-render, and writing to it leaves the live control stuck on "Copied".
         if (rec) rec.copy = null;
@@ -191,10 +193,6 @@ async function init() {
   loadPromptHistory();
   els.stop.addEventListener("click", () => send({ type: MSG.STOP_TASK }));
   els.newChat.addEventListener("click", newChat);
-  els.settings.addEventListener("click", () => {
-    els.settings.classList.add("is-active");
-    chrome.runtime.openOptionsPage();
-  });
   els.modelChip.addEventListener("click", () => chrome.runtime.openOptionsPage());
   if (els.setupLink) els.setupLink.addEventListener("click", (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); });
   document.querySelectorAll(".examples li").forEach((li) =>
@@ -204,6 +202,68 @@ async function init() {
       els.input.focus();
     }),
   );
+}
+
+function wireSettingsButton() {
+  els.settings.addEventListener("click", toggleSettingsTab);
+  chrome.tabs.onCreated.addListener(syncSettingsButton);
+  chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
+    if (changeInfo.url || changeInfo.status === "complete") syncSettingsButton();
+  });
+  chrome.tabs.onRemoved.addListener(syncSettingsButton);
+  syncSettingsButton();
+}
+
+function settingsPageUrl() {
+  return chrome.runtime.getURL("src/options/options.html");
+}
+
+function isSettingsTab(tab) {
+  return typeof tab.url === "string" && tab.url.split(/[?#]/, 1)[0] === settingsPageUrl();
+}
+
+function setSettingsPressed(pressed) {
+  els.settings.setAttribute("aria-pressed", String(pressed));
+}
+
+async function syncSettingsButton() {
+  const version = ++settingsSyncVersion;
+  try {
+    const tabs = await chrome.tabs.query({});
+    if (version !== settingsSyncVersion) return;
+    const settingsTab = tabs.find(isSettingsTab);
+    settingsTabId = settingsTab?.id ?? null;
+    setSettingsPressed(!!settingsTab);
+  } catch {
+    if (version === settingsSyncVersion) {
+      settingsTabId = null;
+      setSettingsPressed(false);
+    }
+  }
+}
+
+async function toggleSettingsTab() {
+  try {
+    let openTab = Number.isInteger(settingsTabId)
+      ? await chrome.tabs.get(settingsTabId).catch(() => null)
+      : null;
+    if (!isSettingsTab(openTab || {})) {
+      const tabs = await chrome.tabs.query({});
+      openTab = tabs.find((tab) => tab.active && isSettingsTab(tab)) || tabs.find(isSettingsTab) || null;
+    }
+    if (openTab) {
+      setSettingsPressed(false);
+      settingsTabId = null;
+      await chrome.tabs.remove(openTab.id);
+    } else {
+      setSettingsPressed(true);
+      const tab = await chrome.tabs.create({ url: settingsPageUrl() });
+      settingsTabId = tab.id ?? null;
+    }
+  } catch {
+    /* keep the pressed state in sync if opening or closing is unavailable */
+  }
+  await syncSettingsButton();
 }
 
 function applyState(state) {
@@ -346,42 +406,6 @@ function setAutonomyUI(mode) {
     b.classList.toggle("active", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  const active = els.autonomy.querySelector(".seg.active");
-  els.autonomyTrigger.querySelector(".approval-current").textContent = active?.textContent.trim() || "Ask";
-}
-
-function toggleAutonomyPopover() {
-  if (!els.autonomyPopover.hidden) {
-    hideAutonomyPopover();
-    return;
-  }
-  els.autonomyPopover.hidden = false;
-  els.autonomyTrigger.setAttribute("aria-expanded", "true");
-  document.addEventListener("mousedown", autonomyPopoverOutside, true);
-  document.addEventListener("keydown", autonomyPopoverKeydown, true);
-  const selected = els.autonomy.querySelector('.seg[aria-pressed="true"]') || els.autonomy.querySelector(".seg");
-  selected?.focus();
-}
-
-function autonomyPopoverOutside(e) {
-  if (els.autonomyPopover.contains(e.target) || els.autonomyTrigger.contains(e.target)) return;
-  hideAutonomyPopover();
-}
-
-function autonomyPopoverKeydown(e) {
-  if (e.key !== "Escape") return;
-  e.preventDefault();
-  e.stopPropagation();
-  hideAutonomyPopover(true);
-}
-
-function hideAutonomyPopover(returnFocus = false) {
-  if (els.autonomyPopover.hidden) return;
-  els.autonomyPopover.hidden = true;
-  els.autonomyTrigger.setAttribute("aria-expanded", "false");
-  document.removeEventListener("mousedown", autonomyPopoverOutside, true);
-  document.removeEventListener("keydown", autonomyPopoverKeydown, true);
-  if (returnFocus) els.autonomyTrigger.focus();
 }
 
 // Persist the chosen approval mode without touching the rest of the config.
@@ -389,7 +413,6 @@ function hideAutonomyPopover(returnFocus = false) {
 // (and the running agent's config) in sync.
 async function setAutonomy(mode) {
   setAutonomyUI(mode); // optimistic
-  hideAutonomyPopover(true);
   let cfg = {};
   try {
     const raw = await chrome.storage.local.get(STORAGE_KEY);
@@ -548,8 +571,9 @@ function newChat() {
 }
 
 function clearTranscript() {
-  // A local agent's card still waiting for an answer isn't the chat's: it stays.
-  els.messages.querySelectorAll(".msg, .log, .note, .alert, .perm-card, .thinking").forEach((n) => n.remove());
+  els.messages
+    .querySelectorAll(".msg, .log, .note, .alert, .perm-card, .thinking")
+    .forEach((n) => n.remove());
   current = null;
   pendingTools = [];
   logGroup = null;
@@ -670,7 +694,7 @@ function startAssistant() {
   scroll();
 }
 
-// The copy feedback and the keyboard focus live on the message's record, not on
+// The copy feedback and the keyboard focus live on the message state, not on
 // the button: every render replaces all the controls in the message, so both have
 // to be put back. Without this the button resets to "Copy" and focus falls to the
 // body the moment the reply re-renders.
@@ -941,6 +965,7 @@ function showPermission(req) {
   sealLog();
   const el = document.createElement("div");
   el.className = "perm-card" + (req.sensitive ? " sensitive" : "");
+  el.dataset.id = String(Number(req.id));
   el.dataset.run = "1";
   const action = describeAction(req.toolName, req.args);
   const title = req.sensitive
@@ -951,8 +976,8 @@ function showPermission(req) {
       ? "New site — trust it?"
       : "Allow action?";
   const intro = req.newSite
-    ? `You're in <strong>only-allowed-sites</strong> mode and <span class="origin">${escapeHtml(req.origin)}</span> isn't on your list. Agent Go wants to <strong>${escapeHtml(action)}</strong> here.`
-    : `Agent Go wants to <strong>${escapeHtml(action)}</strong> on <span class="origin">${escapeHtml(req.origin)}</span>.`;
+      ? `You're in <strong>only-allowed-sites</strong> mode and <span class="origin">${escapeHtml(req.origin)}</span> isn't on your list. Agent Go wants to <strong>${escapeHtml(action)}</strong> here.`
+      : `Agent Go wants to <strong>${escapeHtml(action)}</strong> on <span class="origin">${escapeHtml(req.origin)}</span>.`;
   const detail = permDetail(req);
   const alsoLabel = req.newSite ? "Trust this site" : "Always allow this site";
   const offerAlso = !req.sensitive;
@@ -1058,7 +1083,6 @@ function clearStatus() {
   els.status.hidden = true;
 }
 
-// -------------------------------------------------------------------------
 function onInputKeydown(e) {
   if (handleHistoryKey(e)) return;
   if (e.key === "Enter" && !e.shiftKey) {
@@ -1156,8 +1180,10 @@ function handleHistoryKey(e) {
   return false;
 }
 
-// Chat history — the popover behind the History button (positioned under the
-// top bar and closed on outside click). The worker owns every write; this
+// -------------------------------------------------------------------------
+// Chat history — the popover behind the History button. Built on the
+// popover pattern (positioned under the top bar, outside click
+// closes, opening one closes the other). The worker owns every write; this
 // only sends messages and renders what LIST_SESSIONS returns.
 // -------------------------------------------------------------------------
 let histItems = []; // the items last rendered, newest first
@@ -1329,6 +1355,7 @@ async function openSession(id) {
     return;
   }
   hideHistoryMenu(false);
+  // Same as New chat: this also drops any transient panel cards.
   clearTranscript();
   newChatPending = false; // otherwise the next send would discard the chat just opened
   const history = res.history || [];

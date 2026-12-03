@@ -4,7 +4,7 @@
    The panel is 320-420px wide, so the rules below assume a single narrow
    column on paper. Surface (white in light) is spent only on the things you
    touch or read closely: the composer field, the user's bubbles, cards and
-   menus. Teal marks active and interactive controls. */
+   menus. Teal marks Send and the active state, nothing else. */
 
 html {
   font-size: 14px;
@@ -46,6 +46,7 @@ body {
   font-size: var(--os-fs-14);
   line-height: var(--os-lh-14);
 }
+
 .topbar-actions {
   display: flex;
   gap: 0;
@@ -68,38 +69,13 @@ body {
   background: var(--os-hover);
   color: var(--os-ink);
 }
-.topbar-actions .icon-btn {
-  border-radius: 8px;
-  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
-}
-.topbar-actions .ic {
-  stroke-width: 1.75;
-}
-.topbar-actions .settings-icon {
-  width: 18px;
-  height: 18px;
-}
 .topbar-actions .icon-btn:hover,
-.topbar-actions .icon-btn:focus-visible {
-  background-color: color-mix(in srgb, var(--os-accent) 10%, transparent);
-  color: var(--os-accent);
-}
+.topbar-actions .icon-btn:active,
+.topbar-actions .icon-btn:focus-visible,
 .topbar-actions .icon-btn[aria-expanded="true"],
-.topbar-actions .icon-btn.is-active {
-  background-color: color-mix(in srgb, var(--os-accent) 14%, transparent);
-  color: var(--os-accent);
-}
-.topbar-actions .icon-btn:active {
-  transform: scale(0.95);
-}
-.topbar-actions .icon-btn:focus-visible {
-  outline: 2px solid var(--os-accent);
-  outline-offset: 1px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .topbar-actions .icon-btn {
-    transition: none;
-  }
+.topbar-actions .icon-btn[aria-pressed="true"] {
+  background: var(--os-accent-soft);
+  color: var(--os-accent-ink);
 }
 
 /* Which model answers: a second line of the top bar, opens Settings. A quiet
@@ -169,7 +145,7 @@ body {
   flex: 0 0 auto;
 }
 
-/* Popovers sit below the top bar; History uses the full panel width. */
+/* top is set from the top bar's bottom edge when the menu opens. */
 .popover-menu {
   position: absolute;
   top: 42px;
@@ -185,8 +161,7 @@ body {
   overflow-y: auto;
   padding: 4px;
 }
-
-/* History fills the panel width so titles have room. */
+/* History popover spans the panel so titles have room. */
 .hist-menu {
   left: 8px;
   right: 8px;
@@ -1106,8 +1081,8 @@ body {
   }
 }
 
-/* Composer: prompt and controls share one card; the approval selector takes
-   its own row above the card when opened, so it never covers chat content. */
+/* Composer: the panel's focal object. One field (textarea + a bar holding the
+   "/" hint and Send), then the approval control and the site chip under it. */
 .composer {
   flex: 0 0 auto;
   padding: 4px 12px 12px;
@@ -1117,8 +1092,8 @@ body {
 
 .composer-field {
   background: var(--os-surface);
-  border: 1px solid var(--os-line-strong);
-  border-radius: 14px;
+  border: 1px solid var(--os-line-strong); /* 3:1 control boundary, like every other field */
+  border-radius: var(--os-r-lg);
   box-shadow: var(--os-shadow-1);
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
@@ -1149,113 +1124,22 @@ body {
 .composer-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  min-width: 0;
-  padding: 6px 8px 8px 12px;
-}
-.composer-hint {
-  min-width: 0;
-  font-size: var(--os-fs-12);
-  line-height: var(--os-lh-12);
-  color: var(--os-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 4px 6px 6px 12px;
 }
 .composer-buttons {
   display: flex;
   flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-}
-
-.composer-leading,
-.composer-trailing {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-.composer-leading {
-  flex: 0 0 auto;
   gap: 8px;
-}
-.composer-trailing {
-  flex: 1 1 auto;
-  justify-content: flex-end;
-  gap: 6px;
-}
-.composer-label {
-  flex: 0 0 auto;
-  font-size: var(--os-fs-12);
-  line-height: var(--os-lh-12);
-  color: var(--os-muted);
-}
-.approval-control {
-  position: relative;
-  flex: 0 0 auto;
-}
-.approval-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 32px;
-  padding: 0 9px;
-  border: 1px solid var(--os-line-2);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--os-accent);
-  font: inherit;
-  font-size: var(--os-fs-13);
-  font-weight: var(--os-w-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-.approval-trigger:hover,
-.approval-trigger:focus-visible,
-.approval-trigger[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--os-accent) 10%, transparent);
-  border-color: color-mix(in srgb, var(--os-accent) 45%, var(--os-line-2));
-  color: var(--os-accent);
-}
-.approval-trigger:focus-visible {
-  outline: 2px solid var(--os-accent);
-  outline-offset: 2px;
-}
-.approval-chevron {
-  width: 13px;
-  height: 13px;
-  transition: transform 150ms ease;
-}
-.approval-trigger[aria-expanded="true"] .approval-chevron {
-  transform: rotate(180deg);
-}
-.approval-popover {
-  width: max-content;
-  max-width: calc(100% - 8px);
-  margin: 0 0 8px 8px;
-  padding: 5px;
-  border: 1px solid var(--os-line);
-  border-radius: 12px;
-  background: var(--os-surface);
-  box-shadow: var(--os-shadow-2);
-}
-.approval-popover[hidden] {
-  display: none;
+  margin-left: auto;
 }
 
 .send-btn {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
   padding: 0;
-  border: 1px solid var(--os-line-2);
-  border-radius: 10px;
-  background: var(--os-raised);
-  color: var(--os-ink-soft);
-  box-shadow: none;
+  border-radius: var(--os-r);
 }
 .send-btn .ic {
   width: 16px;
@@ -1291,43 +1175,61 @@ body {
   background: var(--os-bad-soft);
 }
 
-/* Mode choices use individual outlined pills inside the floating popover. */
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.composer-label {
+  flex: 0 0 auto;
+  font-size: var(--os-fs-12);
+  line-height: var(--os-lh-12);
+  color: var(--os-muted);
+}
+@media (max-width: 359px) {
+  .composer-label {
+    display: none;
+  }
+}
+
+/* The active segment is raised, not filled, so Send stays the only filled accent
+   fill in the panel. */
 .segmented {
   display: inline-flex;
   flex: 0 0 auto;
-  gap: 4px;
+  padding: 1px;
+  gap: 1px;
+  border-radius: var(--os-r);
+  background: var(--os-sunken);
 }
 .seg {
   appearance: none;
-  min-height: 36px;
-  padding: 0 13px;
-  border: 1px solid transparent;
-  border-radius: 10px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 7px;
   background: transparent;
-  color: var(--os-ink-soft);
+  color: var(--os-muted);
   font: inherit;
-  font-size: var(--os-fs-13);
-  line-height: var(--os-lh-13);
+  font-size: var(--os-fs-12);
+  line-height: var(--os-lh-12);
   font-weight: var(--os-w-semibold);
   cursor: pointer;
 }
 .seg:hover {
   background: var(--os-hover);
-  border-color: var(--os-line);
-  color: var(--os-ink);
-}
-.seg:focus-visible {
-  outline: 2px solid var(--os-accent);
-  outline-offset: 1px;
+  color: var(--os-ink-soft);
 }
 .seg.active {
   background: var(--os-raised);
-  border-color: var(--os-line-2);
-  color: var(--os-accent);
+  color: var(--os-accent-ink);
+  box-shadow: 0 0 0 1px var(--os-line-2), var(--os-shadow-1);
 }
 
-/* Site chip: right-aligned beside Send. The host ellipsizes when needed; at
-   narrow widths the rule annotation yields space to keep the site visible. */
+/* Site chip: right-aligned beside the approval control. The host ellipsizes;
+   the separator and the rule never do. When the chip is too narrow to show
+   any useful part of the host next to a rule, only the rule is shown. */
 .site-chip {
   container-type: inline-size;
   flex: 1 1 auto;
@@ -1378,40 +1280,9 @@ body {
   color: var(--os-warn-ink);
 }
 @container (max-width: 170px) {
-  .site-chip .site-sep,
-  .site-chip .site-state {
+  .site-host:has(+ .site-sep),
+  .site-sep {
     display: none;
-  }
-}
-@media (max-width: 359px) {
-  .composer-bar {
-    gap: 6px;
-    padding-left: 6px;
-    padding-right: 6px;
-  }
-  .composer-leading {
-    gap: 4px;
-  }
-  .composer-label {
-    font-size: 11px;
-  }
-  .approval-trigger {
-    gap: 3px;
-    padding-left: 6px;
-    padding-right: 6px;
-    font-size: var(--os-fs-12);
-  }
-  .approval-chevron {
-    width: 12px;
-    height: 12px;
-  }
-  .composer-trailing {
-    gap: 4px;
-  }
-  .site-chip {
-    padding-left: 2px;
-    padding-right: 2px;
-    font-size: 11px;
   }
 }
 

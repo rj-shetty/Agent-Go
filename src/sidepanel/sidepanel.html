@@ -16,8 +16,8 @@
         <path d="M12 5.5v13M5.5 12h13" />
       </symbol>
       <symbol id="ic-settings" viewBox="0 0 24 24">
-        <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.95l-.36-2.54A.49.49 0 0 0 13.87 2h-3.74a.49.49 0 0 0-.49.42L9.28 4.96a7.3 7.3 0 0 0-1.63.95l-2.39-.96a.5.5 0 0 0-.61.22L2.73 8.49a.5.5 0 0 0 .12.64L4.88 10.71a6.5 6.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.5.4 1.04.72 1.63.95l.36 2.54a.49.49 0 0 0 .49.42h3.74a.49.49 0 0 0 .49-.42l.36-2.54a7.3 7.3 0 0 0 1.63-.95l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64L19.13 13.88c.05-.3.07-.61.07-.94z" />
-        <circle cx="12" cy="12" r="3.5" />
+        <path d="M12.22 2h-.44a2 2 0 0 0-2 1.72l-.15 1.11a2 2 0 0 1-1 .95l-1.08.45a2 2 0 0 1-1.37-.1l-.95-.53a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.94.54a2 2 0 0 1 .94 1.58v1.04a2 2 0 0 1-.94 1.58l-.94.54a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.95-.53a2 2 0 0 1 1.37-.1l1.08.45a2 2 0 0 1 1 .95l.15 1.11a2 2 0 0 0 2 1.72h.44a2 2 0 0 0 2-1.72l.15-1.11a2 2 0 0 1 1-.95l1.08-.45a2 2 0 0 1 1.37.1l.95.53a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.94-.54a2 2 0 0 1-.94-1.58v-1.04a2 2 0 0 1 .94-1.58l.94-.54a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.95.53a2 2 0 0 1-1.37.1l-1.08-.45a2 2 0 0 1-1-.95l-.15-1.11a2 2 0 0 0-2-1.72z" />
+        <circle cx="12" cy="12" r="3" />
       </symbol>
       <symbol id="ic-stop" viewBox="0 0 24 24">
         <rect x="7" y="7" width="10" height="10" rx="2" />
@@ -39,9 +39,6 @@
       </symbol>
       <symbol id="ic-dot" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="3.4" />
-      </symbol>
-      <symbol id="ic-play" viewBox="0 0 24 24">
-        <path d="M8 5.2l11 6.8-11 6.8z" fill="currentColor" stroke="none" />
       </symbol>
       <symbol id="ic-arrow-right" viewBox="0 0 24 24">
         <path d="M9 6l6 6-6 6" />
@@ -66,22 +63,22 @@
 
     <header class="topbar">
       <div class="brand">
-        <img src="../../icons/icon32.png" alt="Agent Go" width="24" height="24" />
+        <img src="../../icons/icon32.png" alt="" width="20" height="20" />
         <span>Agent Go</span>
       </div>
       <div class="topbar-actions">
         <button id="history-btn" class="icon-btn" title="Chat history" aria-label="Chat history"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="hist-menu">
-          <svg class="ic" aria-hidden="true"><use href="#ic-history" /></svg>
+          <svg class="ic"><use href="#ic-history" /></svg>
         </button>
         <button id="new-chat" class="icon-btn" title="New chat" aria-label="New chat">
-          <svg class="ic" aria-hidden="true"><use href="#ic-plus" /></svg>
+          <svg class="ic"><use href="#ic-plus" /></svg>
         </button>
-        <button id="open-settings" class="icon-btn" title="Settings" aria-label="Settings">
-          <svg class="ic settings-icon" aria-hidden="true"><use href="#ic-settings" /></svg>
+        <button id="open-settings" class="icon-btn" title="Settings" aria-label="Settings" aria-pressed="false">
+          <svg class="ic"><use href="#ic-settings" /></svg>
         </button>
       </div>
-      <!-- Its own line: at 360px the brand and three buttons leave too little
+      <!-- Its own line: at 360px the brand and five buttons leave too little
            room beside them for a model id to be readable. -->
       <div id="model-line" class="model-line" hidden>
         <button type="button" id="model-chip" class="chip model-chip"><span class="mc-model"></span><span class="mc-sep" aria-hidden="true">·</span><span class="mc-provider"></span></button>
@@ -105,9 +102,9 @@
           <h1 class="empty-title">What should I do on this page?</h1>
           <p class="empty-sub">I can read, click, type and switch tabs.</p>
           <ul class="examples" aria-label="Suggestions">
-            <li data-example="Summarize this page."><button type="button"><svg class="ic" aria-hidden="true"><use href="#ic-arrow-right" /></svg>Summarize this page</button></li>
+            <li data-example="Summarize this page"><button type="button"><svg class="ic" aria-hidden="true"><use href="#ic-arrow-right" /></svg>Summarize this page</button></li>
             <li data-example="Compare the information in my open tabs."><button type="button"><svg class="ic" aria-hidden="true"><use href="#ic-arrow-right" /></svg>Compare my open tabs</button></li>
-            <li data-example="Fill out this form using the information I provide. Ask me if anything is missing, and do not submit it."><button type="button"><svg class="ic" aria-hidden="true"><use href="#ic-arrow-right" /></svg>Fill out this form, but don’t submit it</button></li>
+            <li data-example="Fill out this form using the information I provide. Ask me if anything is missing, and do not submit it."><button type="button"><svg class="ic" aria-hidden="true"><use href="#ic-arrow-right" /></svg>Fill up form (no submit)</button></li>
           </ul>
           <p id="not-configured" class="warn" hidden>
             <svg class="ic"><use href="#ic-alert" /></svg>
@@ -123,7 +120,24 @@
 
     <form id="composer" class="composer">
       <div id="site-menu" class="site-menu" hidden></div>
-      <div id="autonomy-popover" class="approval-popover" role="dialog" aria-label="Approval mode" hidden>
+      <!-- The field is the focal object: Send lives inside it, and the
+           approval control sits directly underneath. -->
+      <div class="composer-field">
+        <textarea id="input" rows="2" placeholder="Ask about or act on this page…"></textarea>
+        <div class="composer-bar">
+          <div class="composer-buttons">
+            <button type="button" id="stop-btn" class="stop-btn" hidden>
+              <svg class="ic"><use href="#ic-stop" /></svg>
+              Stop
+            </button>
+            <button type="submit" id="send-btn" class="send-btn btn" aria-label="Send" title="Send (Enter)">
+              <svg class="ic" aria-hidden="true"><use href="#ic-send" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="composer-row">
+        <span class="composer-label" aria-hidden="true">Approval</span>
         <div
           id="autonomy"
           class="segmented"
@@ -137,58 +151,29 @@
             data-mode="plan"
             aria-pressed="false"
             title="Plan first: I outline the steps and wait for your approval before acting (safest)"
-          >Plan</button>
+          >
+            Plan
+          </button>
           <button
             type="button"
             class="seg"
             data-mode="ask"
             aria-pressed="false"
             title="Ask first: I confirm before acting on a new site — allow once, always, or decline"
-          >Ask</button>
+          >
+            Ask
+          </button>
           <button
             type="button"
             class="seg"
             data-mode="auto"
             aria-pressed="false"
             title="Don't ask: I act without prompting on allowed sites (sensitive sites still confirm)"
-          >Auto</button>
+          >
+            Auto
+          </button>
         </div>
-      </div>
-      <!-- One composer card keeps the prompt, approval mode and page context
-           together. The mode selector gets its own row when opened. -->
-      <div class="composer-field">
-        <textarea id="input" rows="2" placeholder="Ask about or act on this page…"></textarea>
-        <div class="composer-bar">
-          <div class="composer-leading">
-            <span class="composer-label">Approval</span>
-            <div class="approval-control">
-              <button
-                type="button"
-                id="autonomy-trigger"
-                class="approval-trigger"
-                aria-haspopup="dialog"
-                aria-expanded="false"
-                aria-controls="autonomy-popover"
-                title="How much the agent may do before asking you"
-              >
-                <span class="approval-current">Ask</span>
-                <svg class="ic approval-chevron" aria-hidden="true"><use href="#ic-chevron-down" /></svg>
-              </button>
-            </div>
-          </div>
-          <div class="composer-trailing">
-            <button type="button" id="context-hint" class="site-chip" title="Site rules for this page"></button>
-            <div class="composer-buttons">
-              <button type="button" id="stop-btn" class="stop-btn" hidden>
-                <svg class="ic"><use href="#ic-stop" /></svg>
-                Stop
-              </button>
-              <button type="submit" id="send-btn" class="send-btn btn" aria-label="Send" title="Send (Enter)">
-                <svg class="ic" aria-hidden="true"><use href="#ic-send" /></svg>
-              </button>
-            </div>
-          </div>
-        </div>
+        <button type="button" id="context-hint" class="site-chip" title="Site rules for this page"></button>
       </div>
     </form>
 

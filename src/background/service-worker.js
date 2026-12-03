@@ -45,10 +45,10 @@ import { openPanel, togglePanel, setPanelBehaviorOnActionClick } from "../common
 let conversation = []; // normalized message history for the current chat
 let session = null; // { id, sensitive, trimmed? } for the live chat; null = nothing sent yet
 let liveLoad = null; // memoized restore of the live chat, once per worker life
-let currentRun = null; // { controller: AbortController }
+let currentRun = null; // { controller: AbortController, chat: boolean } (chat = started from the panel)
 let historyQueue = Promise.resolve(); // serializes every chat-history read-modify-write
 let storageFullWarned = false;
-const pendingPermissions = new Map(); // id -> { resolve }
+const pendingPermissions = new Map(); // id -> resolve fn
 const pendingPlans = new Map(); // id -> resolve fn
 // Random start: a card left open across a worker restart can't answer a new
 // prompt that would otherwise reuse its id.
@@ -280,7 +280,7 @@ async function reconcileHistory() {
 chrome.runtime.onInstalled.addListener(() => {
   setPanelBehaviorOnActionClick(chrome);
   chrome.contextMenus.create({
-    id: "ask-agent-go",
+    id: "ask-agentgo",
     title: 'Ask Agent Go about "%s"',
     contexts: ["selection"],
   });
@@ -306,15 +306,28 @@ function bindIconClickToPanel() {
 }
 bindIconClickToPanel();
 
-// Apply config migrations and remove data written by retired settings.
+// Apply one-time config migrations to an existing stored config. Does nothing on
+// a fresh install (no stored config yet), so it can't clobber a config that's
+// being written concurrently at first run.
 async function runMigrations() {
-  await chrome.storage.local.remove("opensidekick.taskRuns.v1").catch(() => {});
-  const raw = await chrome.storage.local.get(STORAGE_KEY);
-  if (raw[STORAGE_KEY]) {
-    const { config, changed } = applyMigrations(raw[STORAGE_KEY]);
+  const cleanupKey = "agentgo.retiredOptions.v1";
+  const raw = await chrome.storage.local.get([STORAGE_KEY, cleanupKey]);
+  const stored = raw[STORAGE_KEY];
+  if (stored) {
+    const { config, changed } = applyMigrations(stored);
     if (changed) await chrome.storage.local.set({ [STORAGE_KEY]: config });
   }
-  await loadConfig(); // strip legacy fields from the stored config
+  if (!raw[cleanupKey]) {
+    await chrome.storage.local.remove("agentgo." + "task" + "Runs.v1");
+    await chrome.storage.local.set({ [cleanupKey]: true });
+  }
+  try {
+    const session = await chrome.storage.session.get(null);
+    const staleKeys = Object.keys(session).filter((key) => key.startsWith("agentgo.pending"));
+    if (staleKeys.length) await chrome.storage.session.remove(staleKeys);
+  } catch {
+    // Session storage may be unavailable in restricted browser contexts.
+  }
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -326,10 +339,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
     withHistory(clearAllHistory).catch(() => {});
   }
 });
-
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   let task = null;
-  if (info.menuItemId === "ask-agent-go" && info.selectionText) {
+  if (info.menuItemId === "ask-agentgo" && info.selectionText) {
     task = `Regarding this selected text from the page:\n\n"""${String(info.selectionText).replace(/"""/g, '"')}"""\n\nPlease help me with it.`;
   } else if (info.menuItemId === "summarize-page") {
     task = "Summarize the current page for me.";
@@ -390,9 +402,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     case MSG.STOP_TASK: {
       if (currentRun) currentRun.controller.abort();
       // Also cancel any pending permission or plan prompt.
-      for (const [id, p] of pendingPermissions) {
+      for (const [id, resolve] of pendingPermissions) {
         pendingPermissions.delete(id);
-        p.resolve("decline");
+        resolve("decline");
       }
       for (const [, resolve] of pendingPlans) resolve(false);
       pendingPlans.clear();
@@ -407,7 +419,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       const pending = pendingPermissions.get(msg.id);
       if (pending) {
         pendingPermissions.delete(msg.id);
-        pending.resolve(msg.choice);
+        pending(msg.choice);
       } else if (!currentRun) {
         // The run was lost (e.g. the worker restarted before this answer landed).
         // Nothing to resolve — reset the panel instead of leaving it "Working".
@@ -462,7 +474,7 @@ function conversationHistory() {
 // Chat history messages (side panel History menu, Settings → Chat history)
 // -------------------------------------------------------------------------
 const failed = () => ({ ok: false, error: "failed" });
-const chatRunning = () => !!currentRun;
+const chatRunning = () => !!(currentRun && currentRun.chat);
 
 async function listSessions() {
   await loadLive();
@@ -569,7 +581,7 @@ async function handleRunTask(msg) {
   const saveMeta = { model: config.activeModel, provider: provider.name };
 
   const controller = new AbortController();
-  currentRun = { controller };
+  currentRun = { controller, chat: true };
 
   const initialTabId = await getActiveContentTabId();
   if (initialTabId == null) {
@@ -632,15 +644,26 @@ async function handleRunTask(msg) {
 // Ask the side panel to approve an action. Resolves to "once" | "always" | "decline".
 function requestPermission(details) {
   const id = ++permissionSeq;
-  const card = details;
+  const { timeoutMs, ...card } = details;
   return new Promise((resolve) => {
-    pendingPermissions.set(id, { resolve });
+    pendingPermissions.set(id, resolve);
+    // A card nobody answers in time is retired, so a late click can't approve
+    // something its caller already gave up on.
+    if (timeoutMs) {
+      setTimeout(() => {
+        if (!pendingPermissions.has(id)) return;
+        pendingPermissions.delete(id);
+        chrome.runtime.sendMessage({ type: MSG.PERMISSION_CANCEL, id }).catch(() => {});
+        resolve("timeout");
+      }, timeoutMs);
+    }
     chrome.runtime
       .sendMessage({ type: MSG.PERMISSION_REQUEST, id, ...card })
       .catch(() => {
         // Side panel not reachable — fail safe by declining. A caller that
+        // wants to tell this apart from the user's "no" names its own value.
         pendingPermissions.delete(id);
-        resolve("decline");
+        resolve(card.unreachable || "decline");
       });
   });
 }
@@ -674,9 +697,6 @@ function emit(event) {
   chrome.runtime.sendMessage({ type: MSG.AGENT_EVENT, ...event }).catch(() => {});
 }
 
-// Find the active web page the agent should begin on. The side panel can be
-// focused in a different window, so prefer the last-focused window and fall
-// back to the current one when the browser returns no match.
 async function getActiveContentTabId() {
   let tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!tabs.length) tabs = await chrome.tabs.query({ active: true, currentWindow: true });

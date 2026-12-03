@@ -227,7 +227,7 @@ function shortErr(e) {
 function openaiHeaders(provider) {
   const h = { "content-type": "application/json" };
   if (provider.apiKey) h["authorization"] = `Bearer ${provider.apiKey}`;
-  // OpenRouter attribution label; the extension has no public web origin.
+  // OpenRouter client label (harmless for other providers).
   h["x-title"] = "Agent Go";
   return h;
 }

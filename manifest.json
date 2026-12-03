@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Agent Go — Browser AI Agent",
+  "name": "Agent Go — Bring-Your-Own-LLM Browser Agent",
   "short_name": "Agent Go",
   "version": "0.6.2",
-  "description": "A browser AI agent powered by the model you choose. Configure providers and control how Agent Go acts on websites.",
-  "author": "Agent Go",
+  "description": "Open-source AI assistant that reads and acts on web pages using any model you choose. Your keys stay in your browser.",
+  "author": "rj-shetty",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon16.png",

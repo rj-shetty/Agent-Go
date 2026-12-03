@@ -36,6 +36,20 @@ export function detectInjection(text) {
   return { suspected: false, matched: null };
 }
 
+// Wider net for callers the user can't see (local agents): undoable-looking
+// labels that often aren't.
+const AGENT_RISKY_PATTERNS = [
+  /\b(?:checkout|check\s*out|order\s+now|payment|remove|move\s+to\s+trash|trash|terminate|archive|unsubscribe|revoke|reset|confirm|finish|submit|send|publish|post)\b/i,
+  // Consent and account changes (an OAuth "Allow" grants an app your account).
+  /\b(?:allow|accept|authori[sz]e|approve|agree|grant|continue|save|update|change\s+(?:password|email)|sign\s+in\s+with|log\s*in\s+with)\b/i,
+];
+
+/** isSensitiveActionText, plus labels risky enough to always ask a local agent. */
+export function isRiskyAgentAction(name) {
+  const s = String(name || "");
+  return isSensitiveActionText(s) || AGENT_RISKY_PATTERNS.some((re) => re.test(s));
+}
+
 // On the payment step, a click asks unless its whole label is plainly not the
 // order's commit (back, edit, a tip, a promo code...).
 const BENIGN_ON_PAYMENT_RE = /^\s*(?:(?:go\s+)?back(?:\s+to\s+[\w\s]{1,25})?|edit(?:\s+[\w\s]{1,25})?|change(?:\s+[\w\s]{1,25})?|remove|apply|redeem|add\s+(?:a\s+)?(?:tip|note|promo(?:\s+code)?|coupon|gift\s+card)|no\s+tip|\$?\d+(?:\.\d\d)?%?|show\s+[\w\s]{1,25}|hide\s+[\w\s]{1,25}|help|close|menu|cart|sign\s*in|log\s*in|[+\u2212\u00d7x-])\s*$/i;

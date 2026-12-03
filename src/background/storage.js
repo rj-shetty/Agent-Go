@@ -18,38 +18,13 @@ export async function loadConfig() {
   const stored = raw[STORAGE_KEY];
   if (!stored) return structuredClone(DEFAULT_CONFIG);
   // Merge to tolerate configs written by older versions.
-  const supported = Object.fromEntries(
-    Object.entries(stored).filter(([key]) => Object.hasOwn(DEFAULT_CONFIG, key) || key === "migrations"),
-  );
-  const settings = Object.fromEntries(
-    Object.entries(stored.settings || {}).filter(([key]) => Object.hasOwn(DEFAULT_SETTINGS, key)),
-  );
-  const sitePermissions = Object.fromEntries(
-    Object.entries(stored.sitePermissions || {}).filter(([origin, rule]) => {
-      if (rule !== "allow" && rule !== "block") return false;
-      try {
-        const url = new URL(origin);
-        return (url.protocol === "http:" || url.protocol === "https:") && url.origin === origin;
-      } catch {
-        return false;
-      }
-    }),
-  );
-  const config = {
+  return {
     ...structuredClone(DEFAULT_CONFIG),
-    ...supported,
-    settings: { ...DEFAULT_SETTINGS, ...settings },
-    sitePermissions,
+    ...stored,
+    settings: { ...DEFAULT_SETTINGS, ...(stored.settings || {}) },
+    sitePermissions: { ...(stored.sitePermissions || {}) },
     providers: Array.isArray(stored.providers) ? stored.providers : [],
   };
-  // Persist the current config schema so removed or unknown fields do not linger.
-  const droppedConfigFields = Object.keys(supported).length !== Object.keys(stored).length;
-  const droppedSettings = Object.keys(settings).length !== Object.keys(stored.settings || {}).length;
-  const droppedSiteRules = Object.keys(sitePermissions).length !== Object.keys(stored.sitePermissions || {}).length;
-  if (droppedConfigFields || droppedSettings || droppedSiteRules) {
-    await chrome.storage.local.set({ [STORAGE_KEY]: config });
-  }
-  return config;
 }
 
 export async function saveConfig(config) {

@@ -1,8 +1,8 @@
-/* Agent Go shared UI layer ---------------------------------------------------
+/* Agent Go shared UI layer ----------------------------------------------
    One token set for every surface we own: the side panel, the settings page and
-   the in-page overlay. Light paper with near-black ink, a tight
-   4/8/12 radius set, a five-step type scale (12/13/14/16/20), and the accent
-   spent on two things per view: the primary action and the active state.
+   the in-page overlay. Light paper with near-black ink, a tight 4/8/12 radius
+   set, a five-step type scale (12/13/14/16/20), and teal accents for primary
+   actions and active states.
 
    Linked as a second stylesheet BEFORE the page stylesheet (never @import,
    which serialises the fetch). Page stylesheets may only add layout and
@@ -110,8 +110,7 @@
 /* Dark is declared twice on purpose: once for the system preference (skipped
    when a future toggle has pinned light) and once for an explicit
    [data-theme="dark"], so the toggle wins in both directions. Near-black with
-   the same warm bias as light. White fails AA on the lighter dark accent, so
-   on-accent flips to the paper colour. */
+   a cool green cast; dark text on the bright teal accent keeps it legible. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --os-paper: #141918;
@@ -317,7 +316,7 @@ input[type="number"],
   height: 14px;
 }
 
-/* Secondary buttons never turn into accent buttons on hover: the hover tint is laid over
+/* Secondary buttons never take on the accent on hover: the hover tint is laid over
    the surface so it reads the same on paper and on a card. */
 .btn-ghost {
   background: var(--os-surface);

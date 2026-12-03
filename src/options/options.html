@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Agent Go · Settings</title>
+    <title>Agent Go Settings</title>
     <link rel="stylesheet" href="../common/ui.css" />
     <link rel="stylesheet" href="options.css" />
   </head>
@@ -17,19 +17,20 @@
       </symbol>
     </svg>
 
-    <!-- A shared brand bar keeps Settings connected to the side panel. -->
+    <!-- A 56px bar with the brand mark, so Settings reads as part of the same
+         product as the panel rather than a stray extension page. -->
     <header class="bar">
       <div class="bar-inner">
         <div class="brand">
-          <img class="brand-icon" src="../../icons/icon32.png" alt="" width="28" height="28" />
+          <span class="mark" aria-hidden="true"></span>
           Agent Go
+          <span class="brand-sub">Settings</span>
         </div>
       </div>
     </header>
 
     <div class="shell">
       <nav class="rail" aria-label="Settings sections">
-        <p class="rail-title">Settings</p>
         <p class="eyebrow">Setup</p>
         <a href="#sec-providers">Providers</a>
         <p class="eyebrow">Agent</p>
@@ -37,7 +38,6 @@
         <a href="#sec-sites">Site permissions</a>
         <p class="eyebrow">Data</p>
         <a href="#sec-history">Chat history</a>
-        <a href="#sec-privacy">Privacy</a>
       </nav>
 
       <main class="content">
@@ -185,7 +185,7 @@
           <h2>Chat history</h2>
           <div class="field">
             <label class="radio"><input type="checkbox" id="keep-history" /> Keep chat history on this device <span class="chip">on by default</span></label>
-            <p class="hint">Keeps your 20 most recent chats in this browser. A saved chat is sent to your active model provider only if you reopen it and continue.</p>
+            <p class="hint">Keeps your 20 most recent chats in this browser so you can reopen them from the side panel. Never sent anywhere.</p>
             <details class="more">
               <summary>Learn more</summary>
               <p class="hint">History keeps what you see in the chat: your messages and the assistant's replies. It doesn't keep screenshots, the page text the assistant read, or the steps it took. A chat that reads or opens a banking, payment or crypto site is never saved. Your prompt history (↑ in the chat box) follows this switch too. Turning it off deletes both; the chat that's open stays until the browser closes. When you continue a saved chat, its earlier messages are sent to the model you're using now.</p>
@@ -198,29 +198,9 @@
           <p id="clear-history-status" class="hint" role="status"></p>
         </section>
 
-        <section class="card" id="sec-privacy">
-          <p class="eyebrow">Data</p>
-          <h2>Privacy</h2>
-          <p class="hint">Agent Go has no account or telemetry. Your browser connects directly to the model and services you configure.</p>
-          <div class="privacy-facts">
-            <div class="field">
-              <strong>Model requests</strong>
-              <p class="hint">Page text, actions, and screenshots may be sent to your active model provider to complete a task. With Ollama or LM Studio, requests go to the local server you configured.</p>
-            </div>
-            <div class="field">
-              <strong>Browser storage</strong>
-              <p class="hint">Provider keys and settings are stored in this browser. Chat history and prompt history stay here too; turn off chat history above to delete the saved history.</p>
-            </div>
-            <div class="field">
-              <strong>Sensitive pages</strong>
-              <p class="hint">Chats that visit banking, payment, or crypto sites are excluded from saved history. Sensitive actions still ask for confirmation.</p>
-            </div>
-          </div>
-        </section>
-
         <footer>
-          Settings and saved history stay in this browser. Agent Go has no account
-          or telemetry. Third-party components retain their own license notices.
+          Keys and history stay in this browser — Agent Go has no account and
+          no telemetry.
         </footer>
       </main>
     </div>
@@ -259,7 +239,6 @@
             <div class="suggest-row" hidden>
               <span class="suggest-label">Suggested:</span>
               <span class="suggest-chips"></span>
-              <a class="suggest-link" target="_blank" rel="noopener">This week's picks ↗</a>
             </div>
             <datalist></datalist>
             <p class="hint fetch-status"></p>

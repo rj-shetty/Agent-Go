@@ -3,41 +3,39 @@
 // NOTE: the content script is NOT a module and cannot import this file — keep
 // any values it needs duplicated there intentionally.
 
-// Keep the established storage namespace so the rebrand preserves existing data.
-// Persisted keys intentionally retain their established namespace so existing
-// settings, chats, and prompt history remain readable after the rebrand.
-export const STORAGE_KEY = "opensidekick.config.v1";
+export const STORAGE_KEY = "agentgo.config.v1";
 
 // chrome.storage.session key for the current chat's conversation. MV3 can
 // terminate the idle service worker at any time; persisting here lets the next
 // worker pick the chat back up (and it clears automatically when Chrome closes).
-export const SESSION_CONVO_KEY = "opensidekick.conversation.v1";
+export const SESSION_CONVO_KEY = "agentgo.conversation.v1";
+
 
 // chrome.storage.local key for the composer's prompt history (shell-style
 // up/down recall). Survives browser restarts; capped, most recent last.
-export const PROMPT_HISTORY_KEY = "opensidekick.promptHistory.v1";
+export const PROMPT_HISTORY_KEY = "agentgo.promptHistory.v1";
 export const PROMPT_HISTORY_MAX = 50;
 
 // chrome.storage.session key for the last { providerId, model } the side panel
 // showed, so a panel reopened on a restored chat can tell that the model was
 // switched while it was closed.
-export const SESSION_MODEL_KEY = "opensidekick.lastModel.v1";
+export const SESSION_MODEL_KEY = "agentgo.lastModel.v1";
 
 // Chat history in chrome.storage.local: a small index of saved chats plus one
 // key per chat body, so each write (and each storage.onChanged broadcast)
 // covers one chat rather than all of them. The version sits before the id so
 // every body shares one prefix that the index key can't match.
-export const SESSIONS_INDEX_KEY = "opensidekick.sessions.v1";
-export const SESSION_BODY_PREFIX = "opensidekick.session.v1.";
+export const SESSIONS_INDEX_KEY = "agentgo.sessions.v1";
+export const SESSION_BODY_PREFIX = "agentgo.session.v1.";
 export const SESSIONS_MAX = 20;
 
 // chrome.storage.session key for { id, sensitive }: which saved chat the hot
 // copy under SESSION_CONVO_KEY belongs to.
-export const SESSION_CONVO_META_KEY = "opensidekick.conversationMeta.v1";
+export const SESSION_CONVO_META_KEY = "agentgo.conversationMeta.v1";
 
 // chrome.storage.local flag: the one-time "chats are now saved" note has been
 // shown. Not part of chat history, so clearing history leaves it alone.
-export const HISTORY_NOTICE_KEY = "opensidekick.historyNotice.v1";
+export const HISTORY_NOTICE_KEY = "agentgo.historyNotice.v1";
 
 // Transcript notes about chat history, shared by the worker and the side panel.
 export const SENSITIVE_NOTE = "This chat used a banking, payment or crypto site, so it won't be saved to History.";
@@ -52,16 +50,12 @@ export const TRIMMED_NOTE = "Older messages in this chat weren't kept.";
 //   "anthropic" -> POST {baseUrl}/messages           (Anthropic Messages API)
 export const PROVIDER_TYPES = ["openai", "anthropic"];
 
-// The living list of suggested models. Linked from Settings, never fetched.
-export const MODELS_PAGE_URL = "https://openrouter.ai/models";
-
 // One-click presets shown in the options page. `apiKey` and `defaultModel`
 // are filled in by the user. baseUrl has no trailing slash.
 //
 // `suggestions` (at most two per preset: { model, label, kind, note }, kind one
 // of closed / open / budget / light) are a static hint, dated 2026-10-10 (Ollama
 // tags 2026-10-13): they ship with the extension and go stale between releases.
-// MODELS_PAGE_URL is the living list.
 //
 // `defaultModel` follows the first suggestion (Ollama: the light pick; LM Studio stays empty because its ids depend on what the user downloaded, since
 // the quality pick needs more memory than most laptops have). Dated 2026-10-10
@@ -246,6 +240,7 @@ export const MSG = {
   // worker -> side panel
   AGENT_EVENT: "agent_event", // { kind, ... } streamed progress
   PERMISSION_REQUEST: "permission_request",
+  PERMISSION_CANCEL: "permission_cancel",
   PLAN_REQUEST: "plan_request",
   CONTINUE_REQUEST: "continue_request", // step limit reached: keep going?
   // worker <-> content script

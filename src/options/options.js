@@ -5,7 +5,6 @@ import {
   DEFAULT_SETTINGS,
   MSG,
   STORAGE_KEY,
-  MODELS_PAGE_URL,
   SESSIONS_INDEX_KEY,
   PROMPT_HISTORY_KEY,
 } from "../common/constants.js";
@@ -55,9 +54,9 @@ async function init() {
 
   // This page holds `config` in memory and persist() writes the WHOLE object.
   // Other surfaces also write the config while this page is open — the side
-  // side panel changes autonomy and the service worker updates per-site
-  // permissions. Without reloading here, the next persist() could clobber those
-  // with a stale snapshot. On any external write, re-read and re-render.
+  // panel changes history and autonomy, the agent grants per-site
+  // permissions. Without reloading here, the next persist() would clobber those
+  // with our stale snapshot. So on any external write, re-read and re-render.
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area === "local" && (changes[SESSIONS_INDEX_KEY] || changes[PROMPT_HISTORY_KEY])) renderHistoryCard();
     if (area !== "local" || !changes[STORAGE_KEY]) return;
@@ -70,25 +69,62 @@ async function init() {
   });
 }
 
-// The rail marks the section the reader is actually looking at. The topmost
-// visible section wins, so it can't flicker between two overlapping ones.
+// Keep the rail in sync with both anchor clicks and the section at the
+// current reading position. IntersectionObserver's narrow band could miss
+// the last card entirely at the bottom of the page.
 function wireRail() {
   const links = [...document.querySelectorAll(".rail a")];
   const ids = links.map((a) => a.getAttribute("href").slice(1));
   const sections = ids.map((id) => document.getElementById(id)).filter(Boolean);
-  const visible = new Set();
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) visible.add(e.target.id);
-        else visible.delete(e.target.id);
-      }
-      const active = sections.find((sec) => visible.has(sec.id));
-      for (const a of links) a.classList.toggle("active", !!active && a.getAttribute("href") === "#" + active.id);
-    },
-    { rootMargin: "-84px 0px -55% 0px" },
-  );
-  for (const sec of sections) io.observe(sec);
+  if (!links.length || !sections.length) return;
+
+  let frame = 0;
+  const setActive = (section) => {
+    for (const a of links) {
+      const active = a.getAttribute("href") === `#${section.id}`;
+      a.classList.toggle("active", active);
+      if (active) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    }
+  };
+  const updateActive = () => {
+    frame = 0;
+    const root = document.documentElement;
+    const pageHeight = Math.max(root.scrollHeight, document.body.scrollHeight);
+    const atBottom = window.scrollY + window.innerHeight >= pageHeight - 2;
+    if (atBottom) {
+      setActive(sections[sections.length - 1]);
+      return;
+    }
+
+    // The section crossing this line is the one the reader has reached.
+    // Using a point below the header keeps the highlight useful while a card
+    // is in view, even when its heading is not at the very top of the screen.
+    const readingLine = Math.max(100, window.innerHeight * 0.45);
+    let active = sections[0];
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top <= readingLine) active = section;
+      else break;
+    }
+    setActive(active);
+  };
+  const scheduleUpdate = () => {
+    if (!frame) frame = requestAnimationFrame(updateActive);
+  };
+
+  // Native hash links perform the scroll; update the pill immediately too.
+  for (const link of links) {
+    link.addEventListener("click", () => {
+      const section = document.getElementById(link.getAttribute("href").slice(1));
+      if (section) setActive(section);
+    });
+  }
+  window.addEventListener("scroll", scheduleUpdate, { passive: true });
+  window.addEventListener("resize", scheduleUpdate);
+  window.addEventListener("hashchange", scheduleUpdate);
+  const resizeObserver = new ResizeObserver(scheduleUpdate);
+  resizeObserver.observe(document.querySelector(".content"));
+  scheduleUpdate();
 }
 
 function renderAll() {
@@ -136,8 +172,8 @@ function renderProviders() {
   // Every card is thrown away here, so stop the pending debounce timers, dot
   // animations and in-flight probes first — an interval left behind would tick
   // against a detached node forever. A run that was still in flight is started
-  // again on the rebuilt card below: an unrelated config write from another
-  // surface must not swallow the user's test.
+  // again on the rebuilt card below: an unrelated write from another surface
+  // (another config write) must not swallow the user's test.
   const wasTesting = [];
   for (const [card, state] of autoTests) {
     if (state.controller) wasTesting.push(card.dataset.id);
@@ -165,7 +201,6 @@ function renderProviders() {
     baseUrl.addEventListener("change", () => {
       provider.baseUrl = baseUrl.value.trim();
       persist();
-      // persist() suppresses the storage.onChanged re-render for our own writes.
       // A verdict from the old endpoint says nothing about this one, so it is
       // either replaced by a fresh run or cleared.
       scheduleAutoTest(provider, node, { immediate: true });
@@ -257,7 +292,7 @@ async function fetchModels(provider, btn, status, datalist) {
   } catch (e) {
     const hint = corsHint(provider, e.status);
     status.textContent = hint
-      ? `Could not fetch models. ${hint.text} See the README: Using a local model.`
+      ? `Could not fetch models. ${hint.text}`
       : "Could not fetch models: " + (e.message || e);
     status.style.color = "var(--os-bad-ink)";
   } finally {
@@ -468,15 +503,12 @@ async function runModelTest(provider, modelInput, btn, statusEl, opts = {}) {
     // same way; the fix is a server setting, not a different model.
     const hint = r.text.status === "fail" ? corsHint(provider, r.text.httpStatus) : null;
     if (hint) {
-      const helpLink = hint.readmeUrl
-        ? ` <a href="${escapeHtml(hint.readmeUrl)}" target="_blank" rel="noopener">${escapeHtml(hint.helpLabel || "Provider help")}</a>`
-        : "";
       setStatus(
         statusEl,
         [
           nameLine("Tested", false),
           line("Text", r.text),
-          `<span class="test-line fail">${escapeHtml(hint.text)}${helpLink}</span>`,
+          `<span class="test-line fail">${escapeHtml(hint.text)}</span>`,
         ].join(""),
       );
       return;
@@ -515,7 +547,6 @@ function renderSuggestions(card, provider) {
   chips.innerHTML = "";
   row.hidden = suggestions.length === 0;
   if (!suggestions.length) return;
-  row.querySelector(".suggest-link").href = MODELS_PAGE_URL;
   // Only a list the provider actually returned can say a model is missing.
   const listed = provider.models || [];
   for (const s of suggestions) {

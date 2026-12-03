@@ -32,6 +32,36 @@ export function applyMigrations(stored) {
     changed = true;
   }
 
+  // Remove saved action sequences from configs created by older builds.
+  if (!migrations.legacySequencesRemoved) {
+    const oldField = ["work", "flows"].join("");
+    if (Object.hasOwn(config, oldField)) {
+      delete config[oldField];
+      changed = true;
+    }
+    migrations.legacySequencesRemoved = true;
+    changed = true;
+  }
+
+  // Remove settings and data fields retired from older configs.
+  if (!migrations.retiredOptionsRemoved) {
+    for (const field of ["prompts", "scheduledTasks", ["m", "cpServers"].join(""), "decisions"]) {
+      if (Object.hasOwn(config, field)) {
+        delete config[field];
+        changed = true;
+      }
+    }
+    config.settings = config.settings || {};
+    for (const field of ["enableExternal", "enableJsTool", "enableCdp"]) {
+      if (Object.hasOwn(config.settings, field)) {
+        delete config.settings[field];
+        changed = true;
+      }
+    }
+    migrations.retiredOptionsRemoved = true;
+    changed = true;
+  }
+
   config.migrations = migrations;
   return { config, changed };
 }

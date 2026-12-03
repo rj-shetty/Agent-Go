@@ -24,7 +24,7 @@ function loopbackHostOf(url) {
   }
 }
 
-// Providers added since presets carried suggestions record their `presetId`.
+// Providers added since presets carried suggestions store their `presetId`.
 // Older ones are matched on the exact host of their base URL — never a suffix
 // or substring, so api.venice.ai.evil.com is not Venice. The port is part of
 // the host, which is what tells Ollama (localhost:11434) from LM Studio

@@ -3,8 +3,6 @@
 // the extension's origin. Pure (no DOM or chrome APIs), so it is unit-testable
 // in node.
 
-export const LOCAL_MODEL_README_URL = "https://docs.ollama.com/faq#how-do-i-configure-ollama-server";
-
 // Local models need no key, so a loopback base URL is testable the moment a
 // model id is there.
 export function isLocalBaseUrl(url) {
@@ -55,7 +53,7 @@ export function thinkingVerdict(provider, model) {
 
 // A local server that answers 403 is almost always blocking the extension's
 // origin (a 401 is an authentication problem, not an origin block). Returns
-// { text, readmeUrl, helpLabel } with the fix, or null.
+// { text } with the fix, or null.
 export function corsHint(provider, status) {
   if (status !== 403) return null;
   if (!provider || !isLocalBaseUrl(provider.baseUrl)) return null;
@@ -66,7 +64,5 @@ export function corsHint(provider, status) {
       : server === "lmstudio"
         ? `LM Studio blocked the extension (HTTP ${status}). Switch on Enable CORS in the server settings, or start it with: lms server start --cors. Then press Test.`
         : `Your local server blocked the extension (HTTP ${status}). Allow requests from chrome-extension:// origins (CORS), then press Test.`;
-  const readmeUrl = server === "ollama" ? LOCAL_MODEL_README_URL : server === "lmstudio" ? "https://lmstudio.ai/docs" : null;
-  const helpLabel = server === "ollama" ? "Ollama help" : server === "lmstudio" ? "LM Studio help" : "";
-  return { text, readmeUrl, helpLabel };
+  return { text };
 }

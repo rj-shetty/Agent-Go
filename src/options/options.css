@@ -3,7 +3,7 @@
 
    The page is a two-column shell: a sticky nav rail (the eight cards used to
    be eight equal numbered blocks in one column, with no way to see the shape
-   of the page) and a content column capped at a readable measure. Teal is
+   of the page) and a content column capped at a readable measure. Teal marks
    spent on the one primary button (Add), the active rail link and the
    "Active" tag; everything else is ink, grey and the semantic pairs. */
 
@@ -29,9 +29,10 @@ body {
   max-width: 1060px;
   height: 56px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
 }
 .brand {
@@ -42,10 +43,30 @@ body {
   font-size: var(--os-fs-16);
   line-height: var(--os-lh-16);
 }
-.brand-icon {
-  display: block;
+.mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--os-accent);
+  position: relative;
   flex: 0 0 auto;
-  object-fit: contain;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.mark::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+}
+.brand-sub {
+  font-family: var(--os-mono);
+  font-size: var(--os-fs-12);
+  line-height: var(--os-lh-12);
+  font-weight: var(--os-w-semibold);
+  letter-spacing: var(--os-track-label);
+  text-transform: uppercase;
+  color: var(--os-muted);
 }
 /* Shell ----------------------------------------------------------------- */
 
@@ -67,17 +88,11 @@ body {
   flex-direction: column;
   gap: 2px;
 }
-.rail-title {
-  margin: 4px 10px 4px;
-  font-size: var(--os-fs-16);
-  line-height: var(--os-lh-16);
-  font-weight: var(--os-w-semibold);
-}
 .rail .eyebrow {
   margin: 16px 0 4px;
   padding: 0 10px;
 }
-.rail-title + .eyebrow {
+.rail .eyebrow:first-child {
   margin-top: 0;
 }
 .rail a {
@@ -118,11 +133,6 @@ body {
 .card {
   margin-bottom: 16px;
   scroll-margin-top: 76px;
-}
-.content > .card {
-  padding-bottom: 24px;
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--os-line);
 }
 .card > .eyebrow {
   margin: 0 0 4px;
@@ -383,15 +393,6 @@ code {
 .suggest-chip.off-list:hover {
   border-color: var(--os-line-strong);
 }
-.suggest-link {
-  margin-left: auto;
-  font-size: var(--os-fs-12);
-  color: var(--os-muted);
-  white-space: nowrap;
-}
-.suggest-link:hover {
-  color: var(--os-ink);
-}
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -528,25 +529,6 @@ input[type="radio"] {
   gap: 12px;
 }
 
-.privacy-facts .field {
-  margin: 0;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--os-line);
-}
-.privacy-facts .field:first-child {
-  padding-top: 0;
-}
-.privacy-facts .field:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-.privacy-facts strong {
-  font-weight: var(--os-w-semibold);
-}
-.privacy-facts .hint {
-  margin: 3px 0 0;
-}
-
 /* Chrome ---------------------------------------------------------------- */
 
 footer {
@@ -606,9 +588,6 @@ footer {
     z-index: 15;
   }
   .rail .eyebrow {
-    display: none;
-  }
-  .rail-title {
     display: none;
   }
   .rail a {

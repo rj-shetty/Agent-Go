@@ -179,7 +179,7 @@ export function evaluate(toolName, url, config, sessionGrants) {
   }
 
   if (config.settings.autonomy === "auto") {
-    // Auto mode: allow on first touch but still record a session grant so the
+    // Auto mode: allow on first touch but still save a session grant so the
     // side panel can show which sites were used.
     return { decision: "allow", autoGranted: true };
   }
