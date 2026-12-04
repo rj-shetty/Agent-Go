@@ -43,22 +43,6 @@ body {
   font-size: var(--os-fs-16);
   line-height: var(--os-lh-16);
 }
-.mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--os-accent);
-  position: relative;
-  flex: 0 0 auto;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
-}
-.mark::after {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: 50%;
-  border: 3px solid #fff;
-}
 .brand-sub {
   font-family: var(--os-mono);
   font-size: var(--os-fs-12);
@@ -68,12 +52,44 @@ body {
   text-transform: uppercase;
   color: var(--os-muted);
 }
+.source-docs-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--os-line-2);
+  border-radius: var(--os-r);
+  background: var(--os-surface);
+  color: var(--os-ink-soft);
+  font-size: var(--os-fs-13);
+  line-height: var(--os-lh-13);
+  font-weight: var(--os-w-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.source-docs-link .ic {
+  width: 14px;
+  height: 14px;
+  color: var(--os-muted);
+}
+.source-docs-link:hover {
+  border-color: var(--os-line-strong);
+  background: linear-gradient(var(--os-hover), var(--os-hover)) var(--os-surface);
+  color: var(--os-ink);
+}
+.source-docs-link:hover .ic {
+  color: var(--os-accent-ink);
+}
 /* Shell ----------------------------------------------------------------- */
 
 .shell {
   max-width: 1060px;
   margin: 0 auto;
-  padding: 28px 24px 72px;
+  padding: 28px 24px 24px;
   display: grid;
   grid-template-columns: 180px minmax(0, 640px);
   justify-content: center;
@@ -120,19 +136,11 @@ body {
   min-width: 0;
   max-width: 640px;
 }
-.lede {
-  margin: 0 0 24px;
-  max-width: 68ch;
-  font-size: var(--os-fs-16);
-  line-height: var(--os-lh-16);
-  color: var(--os-ink-soft);
-}
-
 /* Cards ----------------------------------------------------------------- */
 
 .card {
   margin-bottom: 16px;
-  scroll-margin-top: 76px;
+  scroll-margin-top: var(--options-sticky-height, 0px);
 }
 .card > .eyebrow {
   margin: 0 0 4px;
@@ -153,11 +161,31 @@ body {
   margin: 4px 0 12px;
   max-width: 68ch;
 }
+.provider-intro-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.provider-intro-line > .hint,
+.provider-intro-line > .hint + .provider-more {
+  margin: 4px 0 0;
+}
+.provider-intro-line > .hint {
+  max-width: none;
+}
+.provider-more > .hint {
+  max-width: 68ch;
+  margin: 2px 0 0;
+}
 .empty-note {
   color: var(--os-muted);
   font-size: var(--os-fs-13);
   line-height: var(--os-lh-13);
   font-style: italic;
+}
+#no-providers {
+  color: var(--os-accent-ink);
 }
 
 /* Learn more: the one-line hint stays visible (it says what leaves the
@@ -300,6 +328,40 @@ code {
 .add-row select {
   flex: 1;
 }
+#add-provider {
+  min-height: 36px;
+  padding: 0 14px;
+  border-color: var(--os-line-2);
+  border-radius: var(--os-r);
+  background: transparent;
+  color: var(--os-muted);
+  opacity: 1;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+#add-provider:disabled {
+  background: transparent;
+  color: var(--os-muted);
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+#preset-select.needs-first-provider {
+  box-shadow: 0 0 0 3px var(--os-accent-ring);
+}
+#add-provider:not(:disabled) {
+  background: var(--os-accent);
+  border-color: var(--os-accent);
+  color: var(--os-on-accent);
+  opacity: 1;
+}
+#add-provider:hover:not(:disabled) {
+  background: var(--os-accent-hover);
+  border-color: var(--os-accent-hover);
+  color: var(--os-on-accent);
+}
+#add-provider:focus-visible:not(:disabled) {
+  outline: 2px solid var(--os-accent);
+  outline-offset: 2px;
+}
 .link-btn {
   display: inline-flex;
   align-items: center;
@@ -325,6 +387,42 @@ code {
   line-height: var(--os-lh-13);
   font-weight: var(--os-w-semibold);
   margin-bottom: 4px;
+}
+.setting-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.field .setting-label-row > label {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.reset-setting {
+  display: inline-flex;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--os-r-sm);
+  background: transparent;
+  color: var(--os-muted);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.reset-setting .ic {
+  width: 14px;
+  height: 14px;
+}
+.reset-setting:hover {
+  border-color: var(--os-line-2);
+  background: var(--os-hover);
+  color: var(--os-accent-ink);
 }
 .model-row {
   display: flex;
@@ -443,6 +541,7 @@ input[type="radio"] {
   padding: 16px;
   margin-bottom: 12px;
   background: var(--os-surface);
+  scroll-margin-top: var(--options-sticky-height, 0px);
 }
 .provider.active {
   border-color: var(--os-line-2);
@@ -529,16 +628,6 @@ input[type="radio"] {
   gap: 12px;
 }
 
-/* Chrome ---------------------------------------------------------------- */
-
-footer {
-  margin-top: 24px;
-  font-size: var(--os-fs-13);
-  line-height: var(--os-lh-13);
-  color: var(--os-muted);
-  max-width: 68ch;
-}
-
 /* Saving is instant and silent; the only feedback is this, so it has to be
    where the eye already is. */
 .toast {
@@ -572,12 +661,12 @@ footer {
   .shell {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    padding: 16px 16px 64px;
+    padding: 16px;
   }
   /* The rail becomes a sticky chip row under the bar. */
   .rail {
     position: sticky;
-    top: 56px;
+    top: var(--options-header-height, 0px);
     flex-direction: row;
     gap: 8px;
     overflow-x: auto;
@@ -615,6 +704,16 @@ footer {
 @media (max-width: 560px) {
   .bar-inner {
     padding: 0 16px;
+    gap: 8px;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .source-docs-link {
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: var(--os-fs-12);
   }
   .grid2 {
     grid-template-columns: 1fr;

@@ -47,6 +47,7 @@ const els = {
   histBody: document.querySelector("#hist-menu .hist-body"),
   histStatus: document.querySelector("#hist-menu .hist-status"),
   autonomy: document.getElementById("autonomy"),
+  approvalPicker: document.querySelector(".approval-picker"),
   siteMenu: document.getElementById("site-menu"),
   jumpLatest: document.getElementById("jump-latest"),
   modelLine: document.getElementById("model-line"),
@@ -114,7 +115,20 @@ async function init() {
 
   wireHistoryMenu();
   els.autonomy.querySelectorAll(".seg").forEach((btn) =>
-    btn.addEventListener("click", () => setAutonomy(btn.dataset.mode)),
+    btn.addEventListener("click", () => {
+      setAutonomy(btn.dataset.mode);
+      els.approvalPicker.open = false;
+      els.approvalPicker.querySelector("summary").focus();
+    }),
+  );
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (els.approvalPicker.open && !els.approvalPicker.contains(event.target)) {
+        els.approvalPicker.open = false;
+      }
+    },
+    true,
   );
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -193,7 +207,7 @@ async function init() {
   loadPromptHistory();
   els.stop.addEventListener("click", () => send({ type: MSG.STOP_TASK }));
   els.newChat.addEventListener("click", newChat);
-  els.modelChip.addEventListener("click", () => chrome.runtime.openOptionsPage());
+  els.modelChip.addEventListener("click", openProviderSettings);
   if (els.setupLink) els.setupLink.addEventListener("click", (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); });
   document.querySelectorAll(".examples li").forEach((li) =>
     li.addEventListener("click", () => {
@@ -216,6 +230,51 @@ function wireSettingsButton() {
 
 function settingsPageUrl() {
   return chrome.runtime.getURL("src/options/options.html");
+}
+
+function providerSettingsUrl(providerId) {
+  const url = new URL(settingsPageUrl());
+  if (providerId) url.searchParams.set("focusProvider", providerId);
+  else url.hash = "sec-providers";
+  return url.href;
+}
+
+async function openProviderSettings() {
+  let providerId = "";
+  try {
+    const stored = await chrome.storage.local.get(STORAGE_KEY);
+    const config = stored[STORAGE_KEY] || {};
+    providerId = config.providers?.find((provider) => provider.id === config.activeProviderId)?.id || "";
+  } catch {
+    /* Open Providers even if the saved configuration can't be read. */
+  }
+
+  const url = providerSettingsUrl(providerId);
+  try {
+    const tabs = await chrome.tabs.query({});
+    const existing = tabs.find(isSettingsTab);
+    if (existing) {
+      await chrome.tabs.update(existing.id, { active: true });
+      if (Number.isInteger(existing.windowId)) {
+        await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
+      }
+      try {
+        const response = await chrome.runtime.sendMessage({ type: MSG.FOCUS_PROVIDER, providerId });
+        if (!response?.ok) throw new Error("The settings page isn't ready to navigate yet.");
+      } catch {
+        // If its options script isn't listening yet, reload with the deep link.
+        await chrome.tabs.update(existing.id, { url, active: true });
+      }
+      return;
+    }
+    await chrome.tabs.create({ url, active: true });
+  } catch {
+    try {
+      await chrome.runtime.openOptionsPage();
+    } catch {
+      /* Settings could not be opened. */
+    }
+  }
 }
 
 function isSettingsTab(tab) {

@@ -15,9 +15,13 @@ import { loadConfig, saveConfig, loadSessionIndex } from "../background/storage.
 import { listModels, testModel } from "../background/providers.js";
 
 let config;
+let navigateOptionsSection = null;
+let optionsProvidersReady = false;
+let pendingProviderFocusId = new URLSearchParams(window.location.search).get("focusProvider");
 
 const $ = (sel) => document.querySelector(sel);
 const presetSelect = $("#preset-select");
+const addProviderButton = $("#add-provider");
 const providerList = $("#provider-list");
 const noProviders = $("#no-providers");
 const permList = $("#perm-list");
@@ -38,6 +42,16 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 init();
 
 async function init() {
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message?.type !== MSG.FOCUS_PROVIDER) return;
+    if (!optionsProvidersReady) {
+      pendingProviderFocusId = message.providerId || "";
+    } else {
+      focusProviderSection(message.providerId || "");
+    }
+    sendResponse({ ok: true });
+  });
+
   config = await loadConfig();
 
   for (const p of PROVIDER_PRESETS) {
@@ -47,10 +61,17 @@ async function init() {
     presetSelect.appendChild(opt);
   }
 
-  $("#add-provider").addEventListener("click", addProviderFromPreset);
+  presetSelect.addEventListener("change", syncAddProviderButton);
+  syncAddProviderButton();
+  addProviderButton.addEventListener("click", addProviderFromPreset);
   wireSettings();
-  wireRail();
+  navigateOptionsSection = wireRail();
   renderAll();
+  optionsProvidersReady = true;
+  if (pendingProviderFocusId !== null) {
+    focusProviderSection(pendingProviderFocusId);
+    pendingProviderFocusId = null;
+  }
 
   // This page holds `config` in memory and persist() writes the WHOLE object.
   // Other surfaces also write the config while this page is open — the side
@@ -69,16 +90,26 @@ async function init() {
   });
 }
 
-// Keep the rail in sync with both anchor clicks and the section at the
-// current reading position. IntersectionObserver's narrow band could miss
-// the last card entirely at the bottom of the page.
+// Keep section navigation aligned with the live sticky header (and horizontal
+// rail on narrow layouts), including while the browser is zoomed.
 function wireRail() {
   const links = [...document.querySelectorAll(".rail a")];
   const ids = links.map((a) => a.getAttribute("href").slice(1));
   const sections = ids.map((id) => document.getElementById(id)).filter(Boolean);
-  if (!links.length || !sections.length) return;
+  if (!links.length || !sections.length) return null;
 
+  const rail = document.querySelector(".rail");
+  const bar = document.querySelector(".bar");
+  const narrowLayout = window.matchMedia("(max-width: 899px)");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const root = document.documentElement;
   let frame = 0;
+  let programmaticScroll = false;
+  let programmaticSection = null;
+  let pinnedSection = null;
+  let settleTimer = 0;
+  let fallbackTimer = 0;
+
   const setActive = (section) => {
     for (const a of links) {
       const active = a.getAttribute("href") === `#${section.id}`;
@@ -87,20 +118,54 @@ function wireRail() {
       else a.removeAttribute("aria-current");
     }
   };
+
+  const syncStickyMetrics = () => {
+    const headerHeight = Math.max(0, bar?.getBoundingClientRect().height || 0);
+    const railHeight = narrowLayout.matches ? Math.max(0, rail?.getBoundingClientRect().height || 0) : 0;
+    root.style.setProperty("--options-header-height", `${headerHeight}px`);
+    root.style.setProperty("--options-sticky-height", `${headerHeight + railHeight}px`);
+    return headerHeight + railHeight;
+  };
+
+  const stickyBoundaryBottom = () => {
+    const headerBottom = Math.max(0, bar?.getBoundingClientRect().bottom || 0);
+    if (!narrowLayout.matches || !rail) return headerBottom;
+    return Math.max(headerBottom, rail.getBoundingClientRect().bottom);
+  };
+
+  const clearNavigationTimers = () => {
+    clearTimeout(settleTimer);
+    clearTimeout(fallbackTimer);
+    settleTimer = 0;
+    fallbackTimer = 0;
+  };
+
   const updateActive = () => {
     frame = 0;
-    const root = document.documentElement;
+    if (programmaticScroll) return;
+    if (pinnedSection) {
+      setActive(pinnedSection);
+      return;
+    }
+
+    if (window.scrollY <= 1) {
+      setActive(sections[0]);
+      return;
+    }
+
     const pageHeight = Math.max(root.scrollHeight, document.body.scrollHeight);
-    const atBottom = window.scrollY + window.innerHeight >= pageHeight - 2;
-    if (atBottom) {
+    const maxScroll = Math.max(0, pageHeight - window.innerHeight);
+    const atScrollableBottom = maxScroll > 1 && window.scrollY + window.innerHeight >= pageHeight - 1;
+    if (atScrollableBottom) {
       setActive(sections[sections.length - 1]);
       return;
     }
 
-    // The section crossing this line is the one the reader has reached.
-    // Using a point below the header keeps the highlight useful while a card
-    // is in view, even when its heading is not at the very top of the screen.
-    const readingLine = Math.max(100, window.innerHeight * 0.45);
+    // Track the section occupying the main reading area. Using only the
+    // sticky boundary leaves the previous pill active while the next card is
+    // already the dominant visible section on tall or zoomed-out layouts.
+    const visibleTop = Math.min(window.innerHeight, stickyBoundaryBottom());
+    const readingLine = visibleTop + (window.innerHeight - visibleTop) / 2;
     let active = sections[0];
     for (const section of sections) {
       if (section.getBoundingClientRect().top <= readingLine) active = section;
@@ -109,22 +174,121 @@ function wireRail() {
     setActive(active);
   };
   const scheduleUpdate = () => {
-    if (!frame) frame = requestAnimationFrame(updateActive);
+    syncStickyMetrics();
+    if (!programmaticScroll && !frame) frame = requestAnimationFrame(updateActive);
   };
 
-  // Native hash links perform the scroll; update the pill immediately too.
+  const finishProgrammaticScroll = () => {
+    if (!programmaticScroll) return;
+    const section = programmaticSection;
+    programmaticScroll = false;
+    programmaticSection = null;
+    pinnedSection = section;
+    clearNavigationTimers();
+    if (section) setActive(section);
+  };
+
+  const cancelForUserScroll = () => {
+    if (programmaticScroll) {
+      programmaticScroll = false;
+      programmaticSection = null;
+      clearNavigationTimers();
+    }
+    pinnedSection = null;
+    scheduleUpdate();
+  };
+
+  const onScroll = () => {
+    if (programmaticScroll) {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(finishProgrammaticScroll, 240);
+      return;
+    }
+    pinnedSection = null;
+    scheduleUpdate();
+  };
+
+  const navigateTo = (section, updateAddress = true, scrollTarget = section) => {
+    if (!section) return;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    clearNavigationTimers();
+    programmaticScroll = false;
+    programmaticSection = null;
+    pinnedSection = null;
+    setActive(section);
+
+    const hash = `#${section.id}`;
+    if (updateAddress && window.location.hash !== hash) history.replaceState(null, "", hash);
+
+    const stickyHeight = syncStickyMetrics();
+    const pageHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+    const maxScroll = Math.max(0, pageHeight - window.innerHeight);
+    const desiredTop = window.scrollY + scrollTarget.getBoundingClientRect().top - stickyHeight;
+    const targetTop = Math.min(Math.max(0, desiredTop), maxScroll);
+
+    if (Math.abs(targetTop - window.scrollY) < 1) {
+      pinnedSection = section;
+      return;
+    }
+
+    programmaticScroll = true;
+    programmaticSection = section;
+    scrollTarget.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "auto" : "smooth" });
+    // scrollend is the primary completion signal. This is only a safety net for
+    // browsers that don't emit it or a layout that suppresses scroll events.
+    fallbackTimer = setTimeout(finishProgrammaticScroll, 5000);
+  };
+
+  // Intercept ordinary clicks so native fragment scrolling cannot race the
+  // responsive sticky offset or the scroll-spy.
   for (const link of links) {
-    link.addEventListener("click", () => {
+    link.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const section = document.getElementById(link.getAttribute("href").slice(1));
-      if (section) setActive(section);
+      if (!section) return;
+      event.preventDefault();
+      navigateTo(section);
     });
   }
-  window.addEventListener("scroll", scheduleUpdate, { passive: true });
-  window.addEventListener("resize", scheduleUpdate);
-  window.addEventListener("hashchange", scheduleUpdate);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("scrollend", finishProgrammaticScroll);
+  window.addEventListener("wheel", cancelForUserScroll, { passive: true });
+  window.addEventListener("touchstart", cancelForUserScroll, { passive: true });
+  const onResize = () => {
+    syncStickyMetrics();
+    if (programmaticScroll && programmaticSection) {
+      navigateTo(programmaticSection, false);
+      return;
+    }
+    pinnedSection = null;
+    scheduleUpdate();
+  };
+  window.addEventListener("resize", onResize);
+  window.visualViewport?.addEventListener("resize", onResize);
+  window.addEventListener("hashchange", () => {
+    const section = document.getElementById(window.location.hash.slice(1));
+    if (section) navigateTo(section, false);
+    else scheduleUpdate();
+  });
   const resizeObserver = new ResizeObserver(scheduleUpdate);
+  resizeObserver.observe(bar);
+  resizeObserver.observe(rail);
   resizeObserver.observe(document.querySelector(".content"));
-  scheduleUpdate();
+  const initialSection = document.getElementById(window.location.hash.slice(1));
+  if (initialSection && sections.includes(initialSection)) navigateTo(initialSection, false);
+  else scheduleUpdate();
+  return navigateTo;
+}
+
+function focusProviderSection(providerId) {
+  const section = document.getElementById("sec-providers");
+  if (!section || !navigateOptionsSection) return;
+  const target = providerId
+    ? [...providerList.querySelectorAll(".provider")].find((card) => card.dataset.id === providerId)
+    : null;
+  navigateOptionsSection(section, true, target || section);
+  target?.querySelector('input[name="active-provider"]')?.focus({ preventScroll: true });
 }
 
 function renderAll() {
@@ -158,6 +322,7 @@ function addProviderFromPreset() {
     config.activeModel = provider.model;
   }
   presetSelect.value = "";
+  syncAddProviderButton();
   persist();
   renderProviders();
   // A local provider with a pre-filled model can be probed right away; a hosted
@@ -166,6 +331,10 @@ function addProviderFromPreset() {
   if (card && provider.model && (provider.apiKey || isLocalBaseUrl(provider.baseUrl))) {
     scheduleAutoTest(provider, card, { immediate: true, firstRun: true });
   }
+}
+
+function syncAddProviderButton() {
+  addProviderButton.disabled = !PROVIDER_PRESETS.some((preset) => preset.id === presetSelect.value);
 }
 
 function renderProviders() {
@@ -181,6 +350,7 @@ function renderProviders() {
   }
   autoTests.clear();
   providerList.innerHTML = "";
+  presetSelect.classList.toggle("needs-first-provider", config.providers.length === 0);
   noProviders.hidden = config.providers.length > 0;
 
   const tpl = $("#provider-template");
@@ -600,6 +770,9 @@ function wireSettings() {
     config.settings.maxTokens = clampInt(e.target.value, 256, 128000, DEFAULT_SETTINGS.maxTokens);
     persist();
   });
+  document.querySelectorAll("[data-reset-setting]").forEach((button) => {
+    button.addEventListener("click", () => resetNumericSetting(button.dataset.resetSetting));
+  });
   const temp = $("#temperature");
   temp.addEventListener("input", () => {
     $("#temp-value").textContent = Number(temp.value).toFixed(2);
@@ -614,6 +787,22 @@ function wireSettings() {
   });
   $("#keep-history").addEventListener("change", onKeepHistory);
   $("#clear-history").addEventListener("click", clearHistory);
+}
+
+function resetNumericSetting(settingName) {
+  const defaults = {
+    maxSteps: [$("#max-steps"), DEFAULT_SETTINGS.maxSteps],
+    maxTokens: [$("#max-tokens"), DEFAULT_SETTINGS.maxTokens],
+    temperature: [$("#temperature"), DEFAULT_SETTINGS.temperature],
+  };
+  const entry = defaults[settingName];
+  if (!entry) return;
+
+  const [input, value] = entry;
+  config.settings[settingName] = value;
+  input.value = String(value);
+  if (settingName === "temperature") $("#temp-value").textContent = Number(value).toFixed(2);
+  persist();
 }
 
 function renderSettings() {

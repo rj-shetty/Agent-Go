@@ -224,6 +224,8 @@ export const SENSITIVE_HOST_PATTERNS = [
 
 // Message types passed between the side panel, service worker, and content script.
 export const MSG = {
+  // side panel -> options page
+  FOCUS_PROVIDER: "focus_provider",
   // side panel -> worker
   RUN_TASK: "run_task",
   STOP_TASK: "stop_task",

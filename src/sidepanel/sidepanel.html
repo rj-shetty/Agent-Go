@@ -63,8 +63,8 @@
 
     <header class="topbar">
       <div class="brand">
-        <img src="../../icons/icon32.png" alt="" width="20" height="20" />
-        <span>Agent Go</span>
+        <img src="../../icons/icon128.png" alt="" width="20" height="20" />
+        <span class="brand-name">Agent Go</span>
       </div>
       <div class="topbar-actions">
         <button id="history-btn" class="icon-btn" title="Chat history" aria-label="Chat history"
@@ -120,11 +120,59 @@
 
     <form id="composer" class="composer">
       <div id="site-menu" class="site-menu" hidden></div>
-      <!-- The field is the focal object: Send lives inside it, and the
-           approval control sits directly underneath. -->
+      <!-- Keep the controls with the text they act on. -->
       <div class="composer-field">
         <textarea id="input" rows="2" placeholder="Ask about or act on this page…"></textarea>
         <div class="composer-bar">
+          <span class="approval-label" aria-hidden="true">Approval</span>
+          <details class="approval-picker">
+            <summary class="approval-trigger" aria-label="Choose approval mode" title="Choose Plan, Ask, or Auto">
+              <span class="approval-current-mode" aria-hidden="true">
+                <svg class="ic approval-chevron" aria-hidden="true"><use href="#ic-chevron-down" /></svg>
+                <span class="mode-plan">Plan</span>
+                <span class="mode-ask">Ask</span>
+                <span class="mode-auto">Auto</span>
+              </span>
+            </summary>
+            <div class="approval-menu">
+              <div
+                id="autonomy"
+                class="segmented"
+                role="group"
+                aria-label="Approval mode"
+                title="How much the agent may do before asking you"
+              >
+                <button
+                  type="button"
+                  class="seg"
+                  data-mode="plan"
+                  aria-pressed="false"
+                  title="Plan first: I outline the steps and wait for your approval before acting (safest)"
+                >
+                  Plan
+                </button>
+                <button
+                  type="button"
+                  class="seg"
+                  data-mode="ask"
+                  aria-pressed="false"
+                  title="Ask first: I confirm before acting on a new site — allow once, always, or decline"
+                >
+                  Ask
+                </button>
+                <button
+                  type="button"
+                  class="seg"
+                  data-mode="auto"
+                  aria-pressed="false"
+                  title="Don't ask: I act without prompting on allowed sites (sensitive sites still confirm)"
+                >
+                  Auto
+                </button>
+              </div>
+            </div>
+          </details>
+          <button type="button" id="context-hint" class="site-chip" title="Site rules for this page"></button>
           <div class="composer-buttons">
             <button type="button" id="stop-btn" class="stop-btn" hidden>
               <svg class="ic"><use href="#ic-stop" /></svg>
@@ -135,45 +183,6 @@
             </button>
           </div>
         </div>
-      </div>
-      <div class="composer-row">
-        <span class="composer-label" aria-hidden="true">Approval</span>
-        <div
-          id="autonomy"
-          class="segmented"
-          role="group"
-          aria-label="Approval mode"
-          title="How much the agent may do before asking you"
-        >
-          <button
-            type="button"
-            class="seg"
-            data-mode="plan"
-            aria-pressed="false"
-            title="Plan first: I outline the steps and wait for your approval before acting (safest)"
-          >
-            Plan
-          </button>
-          <button
-            type="button"
-            class="seg"
-            data-mode="ask"
-            aria-pressed="false"
-            title="Ask first: I confirm before acting on a new site — allow once, always, or decline"
-          >
-            Ask
-          </button>
-          <button
-            type="button"
-            class="seg"
-            data-mode="auto"
-            aria-pressed="false"
-            title="Don't ask: I act without prompting on allowed sites (sensitive sites still confirm)"
-          >
-            Auto
-          </button>
-        </div>
-        <button type="button" id="context-hint" class="site-chip" title="Site rules for this page"></button>
       </div>
     </form>
 

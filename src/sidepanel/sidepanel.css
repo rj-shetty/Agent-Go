@@ -19,10 +19,30 @@ body {
 body {
   display: flex;
   flex-direction: column;
-  background: var(--os-paper);
+  isolation: isolate;
+  background-color: var(--os-paper);
   color: var(--os-ink);
   font-size: var(--os-fs-14);
   line-height: var(--os-lh-14);
+}
+body:has(#empty-state:not([hidden])) {
+  background-image: linear-gradient(
+    to top,
+    rgba(77, 208, 225, 0.035) 0%,
+    rgba(77, 208, 225, 0.018) 28%,
+    rgba(77, 208, 225, 0) 64%
+  );
+}
+body:has(#empty-state:not([hidden]))::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(77, 208, 225, 0.02) 0.5px, transparent 0.75px);
+  background-size: 32px 32px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 58%, rgba(0, 0, 0, 0.32) 70%, #000 82%);
+  mask-image: linear-gradient(to bottom, transparent 58%, rgba(0, 0, 0, 0.32) 70%, #000 82%);
 }
 
 /* Top bar ---------------------------------------------------------------- */
@@ -377,7 +397,6 @@ body {
   mask-image: linear-gradient(to bottom, transparent 0, #000 16px);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px);
 }
-
 .jump-latest {
   position: absolute;
   bottom: 8px;
@@ -1081,16 +1100,16 @@ body {
   }
 }
 
-/* Composer: the panel's focal object. One field (textarea + a bar holding the
-   "/" hint and Send), then the approval control and the site chip under it. */
+/* Composer: text and every send-side control share one rounded field. */
 .composer {
   flex: 0 0 auto;
   padding: 4px 12px 12px;
-  background: var(--os-paper);
+  background: transparent;
   position: relative;
 }
 
 .composer-field {
+  position: relative;
   background: var(--os-surface);
   border: 1px solid var(--os-line-strong); /* 3:1 control boundary, like every other field */
   border-radius: var(--os-r-lg);
@@ -1125,7 +1144,129 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 6px 6px 12px;
+  padding: 5px 8px 9px 6px;
+}
+
+.approval-picker {
+  flex: 0 0 auto;
+}
+.approval-label {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin-left: 6px;
+  margin-right: 1px;
+  color: var(--os-muted);
+  font-size: var(--os-fs-12);
+  line-height: var(--os-lh-12);
+}
+.approval-trigger {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--os-r-pill);
+  color: var(--os-muted);
+  background: transparent;
+  font: inherit;
+  font-size: var(--os-fs-12);
+  line-height: var(--os-lh-12);
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.approval-trigger::-webkit-details-marker {
+  display: none;
+}
+.approval-trigger:hover .approval-current-mode {
+  border-color: var(--os-accent);
+  background: var(--os-accent-soft);
+  box-shadow: 0 0 0 3px var(--os-accent-ring);
+}
+.approval-trigger:focus-visible:not(:hover) .approval-current-mode {
+  outline: 1px solid var(--os-line-2);
+  outline-offset: 2px;
+}
+.approval-current-mode {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 56px;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--os-line-2);
+  border-radius: var(--os-r);
+  color: var(--os-accent-ink);
+  background: transparent;
+  font-size: var(--os-fs-12);
+  line-height: var(--os-lh-12);
+  font-weight: var(--os-w-semibold);
+  white-space: nowrap;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+.approval-current-mode > .mode-plan,
+.approval-current-mode > .mode-ask,
+.approval-current-mode > .mode-auto {
+  display: none;
+}
+.approval-chevron {
+  position: absolute;
+  left: 5px;
+  top: calc(50% - 3.5px);
+  width: 7px;
+  height: 7px;
+  color: var(--os-line-2);
+  opacity: 0.72;
+  transform: rotate(-90deg);
+  transition: color 120ms ease, opacity 120ms ease;
+}
+.approval-trigger:hover .approval-chevron {
+  color: var(--os-ink);
+  opacity: 1;
+}
+.approval-picker:has(#autonomy [data-mode="plan"][aria-pressed="true"]) .mode-plan,
+.approval-picker:has(#autonomy [data-mode="ask"][aria-pressed="true"]) .mode-ask,
+.approval-picker:has(#autonomy [data-mode="auto"][aria-pressed="true"]) .mode-auto {
+  display: inline-block;
+}
+.approval-menu {
+  position: static;
+  width: max-content;
+  max-width: calc(100vw - 48px);
+}
+.approval-picker[open] {
+  display: inline-flex;
+  align-items: center;
+}
+.approval-picker[open] > .approval-trigger { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .approval-chevron,
+  .approval-current-mode { transition: none; }
+}
+.approval-menu .segmented {
+  border: 1px solid var(--os-line);
+  border-radius: var(--os-r-lg);
+  background: var(--os-surface);
+  box-shadow: var(--os-shadow-2);
+  padding: 3px;
+}
+.approval-menu .seg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 28px;
+  padding: 0 4px;
 }
 .composer-buttons {
   display: flex;
@@ -1135,9 +1276,9 @@ body {
 }
 
 .send-btn {
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
   border-radius: var(--os-r);
 }
@@ -1175,24 +1316,6 @@ body {
   background: var(--os-bad-soft);
 }
 
-.composer-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-.composer-label {
-  flex: 0 0 auto;
-  font-size: var(--os-fs-12);
-  line-height: var(--os-lh-12);
-  color: var(--os-muted);
-}
-@media (max-width: 359px) {
-  .composer-label {
-    display: none;
-  }
-}
-
 /* The active segment is raised, not filled, so Send stays the only filled accent
    fill in the panel. */
 .segmented {
@@ -1217,6 +1340,36 @@ body {
   font-weight: var(--os-w-semibold);
   cursor: pointer;
 }
+.approval-menu,
+.approval-menu .seg {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.approval-menu .seg:not(.active):hover {
+  background: transparent;
+  color: var(--os-ink-soft);
+}
+.approval-menu .seg {
+  position: relative;
+}
+.approval-menu .seg + .seg::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  width: 1px;
+  height: 12px;
+  transform: translateY(-50%);
+  background: var(--os-line-2);
+  opacity: 0.38;
+  pointer-events: none;
+}
+.approval-menu .seg.active::before,
+.approval-menu .seg.active + .seg::before {
+  opacity: 0;
+}
 .seg:hover {
   background: var(--os-hover);
   color: var(--os-ink-soft);
@@ -1227,7 +1380,7 @@ body {
   box-shadow: 0 0 0 1px var(--os-line-2), var(--os-shadow-1);
 }
 
-/* Site chip: right-aligned beside the approval control. The host ellipsizes;
+/* Site chip: centered between approval and send. The host ellipsizes;
    the separator and the rule never do. When the chip is too narrow to show
    any useful part of the host next to a rule, only the rule is shown. */
 .site-chip {
@@ -1244,7 +1397,7 @@ body {
   font: inherit;
   font-size: var(--os-fs-12);
   line-height: var(--os-lh-12);
-  padding: 0 8px;
+  padding: 0 6px;
   border-radius: var(--os-r);
   cursor: pointer;
   white-space: nowrap;

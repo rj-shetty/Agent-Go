@@ -15,6 +15,10 @@
       <symbol id="ic-plus" viewBox="0 0 24 24">
         <path d="M12 5.5v13M5.5 12h13" />
       </symbol>
+      <symbol id="ic-reset" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+      </symbol>
     </svg>
 
     <!-- A 56px bar with the brand mark, so Settings reads as part of the same
@@ -22,10 +26,24 @@
     <header class="bar">
       <div class="bar-inner">
         <div class="brand">
-          <span class="mark" aria-hidden="true"></span>
-          Agent Go
+          <img src="../../icons/icon128.png" alt="" width="28" height="28" />
+          <span class="brand-name">Agent Go</span>
           <span class="brand-sub">Settings</span>
         </div>
+        <a
+          class="source-docs-link"
+          href="https://github.com/rj-shetty/agent-go"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="View source and docs on GitHub"
+          aria-label="Source and docs on GitHub (opens in a new tab)"
+        >
+          <span>Source &amp; docs</span>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 3h7v7M10 14 21 3" />
+            <path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6" />
+          </svg>
+        </a>
       </div>
     </header>
 
@@ -41,15 +59,17 @@
       </nav>
 
       <main class="content">
-        <p class="lede">
-          Bring your own LLM. Keys are stored locally in this browser and sent
-          only to the provider you choose.
-        </p>
-
         <section class="card" id="sec-providers">
           <p class="eyebrow">Setup</p>
           <h2>Providers</h2>
-          <p class="hint">Add one or more model providers, then pick the one to use.</p>
+          <div class="provider-intro-line">
+            <p class="hint">Add one or more model providers, then choose the one to use.</p>
+            <details class="more provider-more">
+              <summary>Learn more</summary>
+              <p class="hint">Your API keys and settings are stored in this browser. Requests go only to your chosen provider.</p>
+              <p class="hint">When you send a request, the selected provider may receive relevant page text or screenshots. For a local model, requests go to the server you configured.</p>
+            </details>
+          </div>
 
           <details class="model-help">
             <summary>
@@ -108,7 +128,7 @@
             <select id="preset-select">
               <option value="">Add a provider…</option>
             </select>
-            <button id="add-provider" class="btn">Add</button>
+            <button id="add-provider" class="btn" disabled>Add</button>
           </div>
 
           <div id="provider-list" class="provider-list"></div>
@@ -135,17 +155,26 @@
 
           <div class="field grid2">
             <div>
-              <label for="max-steps">Steps before asking to keep going</label>
+              <div class="setting-label-row">
+                <label for="max-steps">Steps before asking to keep going</label>
+                <button type="button" class="reset-setting" data-reset-setting="maxSteps" title="Reset to default" aria-label="Reset steps before asking to keep going to default"><svg class="ic" aria-hidden="true"><use href="#ic-reset" /></svg></button>
+              </div>
               <input type="number" id="max-steps" min="1" max="500" />
             </div>
             <div>
-              <label for="max-tokens">Max response tokens</label>
+              <div class="setting-label-row">
+                <label for="max-tokens">Max response tokens</label>
+                <button type="button" class="reset-setting" data-reset-setting="maxTokens" title="Reset to default" aria-label="Reset max response tokens to default"><svg class="ic" aria-hidden="true"><use href="#ic-reset" /></svg></button>
+              </div>
               <input type="number" id="max-tokens" min="256" max="128000" step="256" />
             </div>
           </div>
 
           <div class="field">
-            <label for="temperature">Temperature: <span id="temp-value">0.4</span></label>
+            <div class="setting-label-row">
+              <label for="temperature">Temperature: <span id="temp-value">0.4</span></label>
+              <button type="button" class="reset-setting" data-reset-setting="temperature" title="Reset to default" aria-label="Reset temperature to default"><svg class="ic" aria-hidden="true"><use href="#ic-reset" /></svg></button>
+            </div>
             <input type="range" id="temperature" min="0" max="1" step="0.05" />
             <p class="hint">Lower is more focused. Some models ignore it.</p>
           </div>
@@ -198,10 +227,6 @@
           <p id="clear-history-status" class="hint" role="status"></p>
         </section>
 
-        <footer>
-          Keys and history stay in this browser — Agent Go has no account and
-          no telemetry.
-        </footer>
       </main>
     </div>
 

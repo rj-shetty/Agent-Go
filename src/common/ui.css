@@ -278,6 +278,14 @@ input[type="number"],
   stroke-linejoin: round;
 }
 
+.brand-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.12em;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
 /* Primitives ------------------------------------------------------------- */
 
 .btn {
