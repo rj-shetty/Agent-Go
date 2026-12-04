@@ -20,6 +20,8 @@ Requirements: Chrome 116 or newer. No build step is needed.
 2. Select the provider you want to use, then return to the side panel.
 3. Enter a task or choose a starter suggestion and send it. **Plan** outlines a proposed approach first; **Ask** requests approval before acting on a new site; **Auto** can act on allowed sites. Sensitive and high-impact actions can still require confirmation. Limit usable sites in **Settings → Site permissions**.
 
+In **Settings → Behavior**, set **Requests per minute** to 5–60 calls per rolling minute, or **∞ Unlimited**. Calls wait only when the selected cap is reached.
+
 ## How it works
 
 - `manifest.json` declares the extension pages, permissions, icons, and background service worker.

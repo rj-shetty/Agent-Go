@@ -19,6 +19,8 @@
 // Normalized tool definition:
 //   { name, description, parameters: <JSON Schema object> }
 
+import { waitForModelRequestSlot } from "./rate-limiter.js";
+
 const ANTHROPIC_VERSION = "2023-06-01";
 
 /**
@@ -30,9 +32,11 @@ const ANTHROPIC_VERSION = "2023-06-01";
  *
  * @param {object}   provider   { type, baseUrl, apiKey, ... }
  * @param {object}   opts       { model, messages, tools, system, maxTokens,
- *                                temperature, signal, onDelta }
+ *                                temperature, signal, onDelta,
+ *                                requestsPerMinute }
  */
 export async function callModel(provider, opts) {
+  await waitForModelRequestSlot(opts.requestsPerMinute, opts.signal);
   if (provider.type === "anthropic") return callAnthropic(provider, opts);
   return callOpenAI(provider, opts);
 }
@@ -119,6 +123,7 @@ export async function testModel(provider, model, opts = {}) {
       maxTokens: 16,
       temperature: 0,
       signal,
+      requestsPerMinute: opts.requestsPerMinute,
     });
     const said = (r.content || "").trim();
     out.text = thought(r, !!said)
@@ -147,6 +152,7 @@ export async function testModel(provider, model, opts = {}) {
       maxTokens: 64,
       temperature: 0,
       signal,
+      requestsPerMinute: opts.requestsPerMinute,
     });
     out.tools = r.toolCalls && r.toolCalls.length
       ? { status: "ok", detail: "called " + r.toolCalls[0].name }
@@ -173,6 +179,7 @@ export async function testModel(provider, model, opts = {}) {
       maxTokens: 16,
       temperature: 0,
       signal,
+      requestsPerMinute: opts.requestsPerMinute,
     });
     const said = (r.content || "").trim().toLowerCase();
     if (thought(r, !!said)) out.vision = { status: "warn", detail: "spent the whole budget thinking, no answer", thinking: true };

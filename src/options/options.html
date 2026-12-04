@@ -180,6 +180,15 @@
           </div>
 
           <div class="field">
+            <div class="setting-label-row">
+              <label for="requests-per-minute">Requests per minute: <span id="rpm-value">∞ Unlimited</span></label>
+              <button type="button" class="reset-setting" data-reset-setting="requestsPerMinute" title="Reset to default" aria-label="Reset requests per minute to default"><svg class="ic" aria-hidden="true"><use href="#ic-reset" /></svg></button>
+            </div>
+            <input type="range" id="requests-per-minute" min="5" max="61" step="1" value="61" aria-describedby="rpm-hint" />
+            <p class="hint" id="rpm-hint">Caps model calls across providers in any rolling 60-second window. Unlimited calls proceed immediately.</p>
+          </div>
+
+          <div class="field">
             <label class="radio"><input type="checkbox" id="enable-vision" /> Enable vision (screenshots) <span class="chip good">on by default</span></label>
             <p class="hint">Lets a vision model see the page. Turn it off for text-only models.</p>
             <details class="more">

@@ -251,6 +251,7 @@ export async function runAgent(deps) {
         tools,
         maxTokens: config.settings.maxTokens,
         temperature: config.settings.temperature,
+        requestsPerMinute: config.settings.requestsPerMinute,
         signal,
         onDelta: (t) => emit({ kind: "assistant_delta", text: t }),
       });
@@ -769,6 +770,7 @@ async function makePlan(provider, config, conversation, signal, identity = "", w
     tools: [],
     maxTokens: 700,
     temperature: config.settings.temperature,
+    requestsPerMinute: config.settings.requestsPerMinute,
     signal,
   });
   return parsePlan(res.content);

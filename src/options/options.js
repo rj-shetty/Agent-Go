@@ -653,6 +653,7 @@ async function runModelTest(provider, modelInput, btn, statusEl, opts = {}) {
   try {
     const r = await testModel({ ...provider, model }, model, {
       signal,
+      requestsPerMinute: config.settings.requestsPerMinute,
       onProgress: (s, results) => {
         if (s === "done" || !current()) return;
         stage = s;
@@ -781,6 +782,13 @@ function wireSettings() {
     config.settings.temperature = Number(temp.value);
     persist();
   });
+  const rpm = $("#requests-per-minute");
+  rpm.addEventListener("input", () => renderRpmValue(rpm.value));
+  rpm.addEventListener("change", () => {
+    config.settings.requestsPerMinute = rpmFromSlider(rpm.value);
+    renderRpmValue(rpm.value);
+    persist();
+  });
   $("#enable-vision").addEventListener("change", (e) => {
     config.settings.enableVision = e.target.checked;
     persist();
@@ -794,15 +802,47 @@ function resetNumericSetting(settingName) {
     maxSteps: [$("#max-steps"), DEFAULT_SETTINGS.maxSteps],
     maxTokens: [$("#max-tokens"), DEFAULT_SETTINGS.maxTokens],
     temperature: [$("#temperature"), DEFAULT_SETTINGS.temperature],
+    requestsPerMinute: [$("#requests-per-minute"), DEFAULT_SETTINGS.requestsPerMinute],
   };
   const entry = defaults[settingName];
   if (!entry) return;
 
   const [input, value] = entry;
   config.settings[settingName] = value;
-  input.value = String(value);
-  if (settingName === "temperature") $("#temp-value").textContent = Number(value).toFixed(2);
+  if (settingName === "requestsPerMinute") {
+    input.value = String(rpmSliderValue(value));
+    renderRpmValue(input.value);
+  } else {
+    input.value = String(value);
+    if (settingName === "temperature") $("#temp-value").textContent = Number(value).toFixed(2);
+  }
   persist();
+}
+
+function normalizedRpm(value) {
+  if (value === "unlimited" || value === null || value === undefined) return "unlimited";
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 5 && parsed <= 60 ? parsed : "unlimited";
+}
+
+function rpmSliderValue(value) {
+  const normalized = normalizedRpm(value);
+  return normalized === "unlimited" ? 61 : normalized;
+}
+
+function rpmFromSlider(value) {
+  const parsed = Number(value);
+  return parsed >= 61 ? "unlimited" : Math.min(60, Math.max(5, Math.round(parsed)));
+}
+
+function renderRpmValue(sliderValue) {
+  const rpm = rpmFromSlider(sliderValue);
+  const label = rpm === "unlimited" ? "∞ Unlimited" : String(rpm);
+  $("#rpm-value").textContent = label;
+  $("#requests-per-minute").setAttribute(
+    "aria-valuetext",
+    rpm === "unlimited" ? "Unlimited requests per minute" : `${rpm} requests per minute`,
+  );
 }
 
 function renderSettings() {
@@ -815,6 +855,9 @@ function renderSettings() {
   $("#max-tokens").value = s.maxTokens;
   $("#temperature").value = s.temperature;
   $("#temp-value").textContent = Number(s.temperature).toFixed(2);
+  const rpm = normalizedRpm(s.requestsPerMinute);
+  $("#requests-per-minute").value = String(rpmSliderValue(rpm));
+  renderRpmValue($("#requests-per-minute").value);
   $("#enable-vision").checked = !!s.enableVision;
   $("#keep-history").checked = s.keepHistory !== false;
   renderHistoryCard();

@@ -5,6 +5,9 @@
 
 export const STORAGE_KEY = "agentgo.config.v1";
 
+// chrome.storage.session timestamps for the shared model-request RPM window.
+export const MODEL_REQUEST_TIMESTAMPS_KEY = "agentgo.modelRequestTimes.v1";
+
 // chrome.storage.session key for the current chat's conversation. MV3 can
 // terminate the idle service worker at any time; persisting here lets the next
 // worker pick the chat back up (and it clears automatically when Chrome closes).
@@ -199,6 +202,8 @@ export const DEFAULT_SETTINGS = {
   maxTokens: 4096,
   // Temperature for OpenAI-style requests (ignored by Anthropic newer models).
   temperature: 0.4,
+  // Maximum model calls in any rolling 60-second window; "unlimited" disables the cap.
+  requestsPerMinute: "unlimited",
   // Chat history and prompt history in chrome.storage.local. Raw readers treat
   // anything except false as on.
   keepHistory: true,
