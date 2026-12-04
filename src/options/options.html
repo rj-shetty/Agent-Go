@@ -63,11 +63,11 @@
           <p class="eyebrow">Setup</p>
           <h2>Providers</h2>
           <div class="provider-intro-line">
-            <p class="hint">Add one or more model providers, then choose the one to use.</p>
+            <p class="hint">Connect a cloud or local LLM to Agent Go's observe–reason–act browser harness.</p>
             <details class="more provider-more">
               <summary>Learn more</summary>
-              <p class="hint">Your API keys and settings are stored in this browser. Requests go only to your chosen provider.</p>
-              <p class="hint">When you send a request, the selected provider may receive relevant page text or screenshots. For a local model, requests go to the server you configured.</p>
+              <p class="hint">Your API keys and provider settings stay in this browser. Requests go directly to the active cloud provider or local model server you configure.</p>
+              <p class="hint">For each task, Agent Go reads relevant page structure from the DOM and can include a screenshot when Vision is enabled. The model returns tool calls; Agent Go checks them against your approval mode, site permissions, and safety rules before acting.</p>
             </details>
           </div>
 
@@ -78,9 +78,10 @@
             </summary>
             <div class="model-help-body">
               <p>
-                Agent Go drives your browser by <strong>calling tools</strong>
-                and (when Vision is on) <strong>looking at screenshots</strong>, so
-                pick a model that supports both:
+                Agent Go provides the browser harness: it reads page structure from
+                the DOM and can include screenshots when Vision is on. Choose a
+                model with tool calling so it can reason about the page and request
+                browser actions:
               </p>
               <ul>
                 <li>
@@ -193,7 +194,7 @@
             <p class="hint">Lets a vision model see the page. Turn it off for text-only models.</p>
             <details class="more">
               <summary>Learn more</summary>
-              <p class="hint">Lets the agent take a screenshot so a vision-capable model (Claude, GPT-4o / 4o-mini, Gemini, Llava…) can see the page — useful for images, canvas apps, or visual layout. On by default; <strong>turn off if you use a text-only model</strong> (it can't accept images and screenshots will fail).</p>
+              <p class="hint">Lets the agent include a screenshot for a model that accepts image input — useful for images, canvas apps, or visual layout. On by default; <strong>turn off if you use a text-only model</strong> (it can't accept images and screenshots will fail).</p>
             </details>
           </div>
 

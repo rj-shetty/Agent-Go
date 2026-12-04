@@ -1,6 +1,13 @@
 # Agent Go
 
-Agent Go is a Chrome side-panel assistant that can read a web page and carry out browser tasks using a model provider you configure.
+Agent Go is an agentic browser harness: it gives a compatible language model page perception, browser tools, and safety controls so it can operate the web on your behalf. It closes an **observe → reason → act** loop around the model you choose.
+
+## What the harness provides
+
+- **Observe:** Read relevant page content from the DOM and, when enabled, provide screenshots to vision-capable models.
+- **Reason:** Send the task and page context to your selected cloud model or local model server. The model decides what browser tool to call next.
+- **Act with guardrails:** Check proposed tool calls against approval mode, site permissions, and safety rules before carrying out browser actions.
+- **Local BYOK gateway:** Keep provider settings and API keys in this browser. Requests go directly to the active cloud provider or the local server you configured; Agent Go does not relay them through its own service.
 
 ## Requirements
 
@@ -13,13 +20,14 @@ Vision is optional. If you want the model to interpret screenshots, choose a mod
 
 ## Install the extension
 
-1. Download and extract the [repository ZIP](https://github.com/rj-shetty/Agent-Go), or clone the repository:
+1. Download the ready-to-load [Agent Go v1.0.0 extension ZIP](https://github.com/rj-shetty/Agent-Go/releases/latest/download/agent-go-v1.0.0.zip), download the [source archive for `main`](https://github.com/rj-shetty/Agent-Go/archive/refs/heads/main.zip), or clone the repository:
    ```sh
    git clone https://github.com/rj-shetty/Agent-Go.git
    ```
-2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
-3. Select **Load unpacked** and choose the extracted or cloned `Agent-Go` folder—the one containing `manifest.json`.
-4. Open Agent Go from Chrome's Extensions menu. Pin it to the toolbar for quicker access. The shortcut is **Ctrl+E** on Windows/Linux or **Command+E** on Mac.
+2. If you downloaded the release ZIP, extract it. If you downloaded the source archive or cloned the repository, open its extracted/cloned folder.
+3. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+4. Select **Load unpacked** and choose the folder containing `manifest.json`. In the release ZIP, `manifest.json` is at the ZIP root.
+5. Open Agent Go from Chrome's Extensions menu. Pin it to the toolbar for quicker access. The shortcut is **Ctrl+E** on Windows/Linux or **Command+E** on Mac.
 
 To install a newer version, update or replace the files in that same folder and select **Reload** on the Agent Go card at `chrome://extensions`.
 

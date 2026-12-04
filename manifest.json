@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Agent Go",
   "short_name": "Agent Go",
-  "version": "0.6.2",
-  "description": "Open-source AI assistant that reads and acts on web pages using any model you choose. Your keys stay in your browser.",
+  "version": "1.0.0",
+  "description": "Local BYOK browser harness for compatible LLMs, combining DOM/vision perception with safety-gated web actions.",
   "author": "rj-shetty",
   "minimum_chrome_version": "116",
   "icons": {
