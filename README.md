@@ -1,57 +1,58 @@
 # Agent Go
 
-Agent Go is a Chrome side-panel assistant that uses a model provider you configure to understand web pages and carry out browser tasks.
+Agent Go is a Chrome side-panel assistant that can read a web page and carry out browser tasks using a model provider you configure.
 
-## Install
+## Requirements
 
-Requirements: Chrome 116 or newer. No build step is needed.
+- Google Chrome 116 or newer on desktop.
+- No Node.js, npm, build step, or separate account for Agent Go is required.
+- For a cloud model: an account and API key from the provider, plus an internet connection. The provider may apply its own usage limits or charges.
+- For a local model: Ollama or LM Studio installed on this computer, a downloaded model that supports tool/function calling, and its local server running. Model speed and quality depend on the model and your computer.
 
-1. Download and extract the [repository ZIP](https://github.com/rj-shetty/agent-go), or clone it:
+Vision is optional. If you want the model to interpret screenshots, choose a model that accepts images and leave **Enable vision (screenshots)** on. Turn it off for text-only models.
+
+## Install the extension
+
+1. Download and extract the [repository ZIP](https://github.com/rj-shetty/Agent-Go), or clone the repository:
    ```sh
-   git clone https://github.com/rj-shetty/agent-go.git
+   git clone https://github.com/rj-shetty/Agent-Go.git
    ```
-2. In Chrome, open `chrome://extensions` and enable **Developer mode**.
-3. Select **Load unpacked** and choose the project folder containing `manifest.json`.
-4. Open Agent Go from the toolbar. Pin it from the Extensions menu if you want quick access. The shortcut is **Ctrl+E** (Windows/Linux) or **Command+E** (Mac).
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Select **Load unpacked** and choose the extracted or cloned `Agent-Go` folder—the one containing `manifest.json`.
+4. Open Agent Go from Chrome's Extensions menu. Pin it to the toolbar for quicker access. The shortcut is **Ctrl+E** on Windows/Linux or **Command+E** on Mac.
 
-## Configure and use
+To install a newer version, update or replace the files in that same folder and select **Reload** on the Agent Go card at `chrome://extensions`.
 
-1. Open **Settings** (gear) → **Providers**. Choose and add a provider, then configure its model and any required API key or endpoint. Use **Test** to check the connection. Local providers need their server running.
-2. Select the provider you want to use, then return to the side panel.
-3. Enter a task or choose a starter suggestion and send it. **Plan** outlines a proposed approach first; **Ask** requests approval before acting on a new site; **Auto** can act on allowed sites. Sensitive and high-impact actions can still require confirmation. Limit usable sites in **Settings → Site permissions**.
+## Choose a model: cloud or local
 
-In **Settings → Behavior**, set **Requests per minute** to 5–60 calls per rolling minute, or **∞ Unlimited**. Calls wait only when the selected cap is reached.
+Open **Settings → Providers**. Agent Go lets you configure multiple providers, then select which one is active. Agent tasks go to the active provider. **Test** and **Fetch models** connect to the provider whose controls you use.
 
-## How it works
+- **Cloud provider:** Choose one of the configured services in the provider list, enter its API key and model, and keep an internet connection available. Requests are sent directly from the browser to that provider.
+- **Local provider:** Choose **Ollama (local)** or **LM Studio (local)**. Start its local server and select a model that supports tool/function calling. No cloud API key is needed; requests go to the local server address shown in the provider settings. Ollama may require `OLLAMA_ORIGINS=chrome-extension://*` to allow the extension to connect; restart Ollama after changing that setting.
+- **Custom endpoint:** Use this for another server that supports the compatible chat-completions interface. Enter its base URL, model name, and key if it requires one.
 
-- `manifest.json` declares the extension pages, permissions, icons, and background service worker.
-- `src/sidepanel/` collects tasks and displays replies and approval prompts.
-- `src/background/service-worker.js` coordinates the agent, provider requests, safety checks, browser actions, and saved chats.
-- `src/content/content-script.js` reads page content and performs supported page interactions when asked by the worker.
-- `src/options/` configures providers and behavior; `src/common/` contains shared settings, provider definitions, and UI helpers. `icons/` contains the extension icons.
+For browser actions, **tool/function calling is required**. Vision support is needed only for tasks that rely on screenshots or visual content. In **Settings → Providers**, expand **Need help choosing a model that works well?** for model guidance. Use **Fetch models** where available, then **Test** to check text, tool-calling, and vision support before relying on a model.
 
-A task flows from the side panel to the service worker. The worker gathers page context, sends the request to your configured model endpoint, checks requested actions against permissions and safety rules, and returns progress and results to the panel.
+Cloud models are usually easier to start with and may offer more capability, but their requests leave your device for the selected provider. Local models keep inference on your computer, but need enough memory and processing power and can vary in speed and capability. You can switch the active provider at any time in **Settings → Providers**.
 
-## Data and safety
+## Settings and everyday use
 
-Provider settings, including API keys, are stored in this browser's extension storage. They are not encrypted by Agent Go itself. Task requests can include your prompt, relevant page text, action results, and screenshots when vision is used; requests go to the provider or local endpoint you configured. Agent Go does not relay them through its own server.
+After adding and testing a provider, select it as active and open the side panel. Type a task or choose a starter suggestion, then send it. The agent may ask for approval as it works.
 
-When chat history is enabled, up to 20 recent chats are kept in this browser. Turn off **Keep chat history** in Settings to clear saved chats. Chats on recognized banking, payment, or crypto sites are excluded from saved history; detection is heuristic. Page content is treated as untrusted, and browser-protected pages such as `chrome://` pages cannot be accessed by extensions.
+- **Providers:** Add one or more provider configurations; set the model, API key, and endpoint as needed. Local providers normally need no key. The model-help section and **Test** controls help check compatibility.
+- **Behavior:** Choose **Plan** to review a proposed plan before acting, **Ask** to request approval before acting on a new site, or **Auto** to act on sites already allowed. Sensitive sites and high-impact actions can still require confirmation. The remaining controls set the step limit, response-token limit, temperature, screenshot vision, and **Requests per minute**. The request cap applies across providers over a rolling 60-second window; **∞ Unlimited** disables the cap. Some models ignore temperature.
+- **Site permissions:** Choose whether the agent can work on any site or only on sites you allow, and manage per-site rules. Chrome-protected pages such as `chrome://` pages are unavailable to extensions.
+- **Chat history:** When enabled, up to 20 recent chats are saved in this browser. Turning it off removes saved chats and prompt history. Chats on recognized banking, payment, or crypto sites are excluded from saved history; this detection is heuristic.
 
-## Project layout
+## Data and privacy
 
-```text
-manifest.json
-README.md
-icons/
-src/
-  background/
-  common/
-  content/
-  options/
-  sidepanel/
-```
+Provider settings—including API keys—and site rules are stored in Chrome's local extension storage for this browser profile. Saved chats and prompt history are also kept locally when history is enabled. Agent Go does not encrypt these values itself; protect access to your Chrome profile and device. Agent Go does not provide an account or relay model requests through its own server.
 
-## Update
+When you run a task, the selected model endpoint may receive your prompt, relevant page text, action results, and—when vision is enabled and used—a screenshot. A cloud provider receives that information under its own service and privacy terms. With Ollama, LM Studio, or another local endpoint, requests go to the server address you configured. Review the endpoint and provider before sending sensitive information.
 
-Replace the unpacked project files with the latest version, then open `chrome://extensions` and select **Reload** for Agent Go.
+## Troubleshooting
+
+- **The extension does not appear:** Confirm that Developer mode is enabled, the folder selected with **Load unpacked** contains `manifest.json`, and the extension is enabled. Select **Reload** after updating its files.
+- **A cloud connection fails:** Check the API key, model name, provider account limits, internet connection, and the result shown by **Test**.
+- **A local connection fails:** Start the local model server, confirm its model is downloaded and loaded, and verify the server address in **Settings → Providers**. For Ollama, allow the Chrome extension origin with `OLLAMA_ORIGINS=chrome-extension://*` and restart Ollama.
+- **The model can read but not act:** Choose a model whose endpoint supports tool/function calling, then confirm it with **Test**. For screenshot tasks, also use a vision-capable model and keep vision enabled.
