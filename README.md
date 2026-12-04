@@ -13,7 +13,7 @@ Vision is optional. If you want the model to interpret screenshots, choose a mod
 
 ## Install the extension
 
-1. Download and extract the [repository ZIP](https://github.com/rj-shetty/Agent-Go), or clone the repository:
+1. Download and extract the [repository ZIP](https://github.com/rj-shetty/Agent-Go/archive/refs/heads/main.zip), or clone the repository:
    ```sh
    git clone https://github.com/rj-shetty/Agent-Go.git
    ```
